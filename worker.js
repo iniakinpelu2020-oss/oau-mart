@@ -34,8 +34,12 @@ function formatPlacedAt(iso) {
   return `${day} ${month} ${year}, ${hour}:${mm} ${ampm}`;
 }
 
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']);
+
 function originAllowed(origin) {
-  if (!origin) return true; // curl / same-origin requests
+  // A browser always sends Origin on a POST, so a missing/opaque one is not a
+  // real visitor. Refusing it closes the simplest bot/spam path.
+  if (!origin || origin === 'null') return false;
   try {
     const host = new URL(origin).hostname;
     return host === 'oau-mart.pages.dev' || host.endsWith('.oau-mart.pages.dev') ||
@@ -58,7 +62,12 @@ function corsHeaders(origin) {
 function json(body, status = 200, origin) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...corsHeaders(origin) },
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      ...corsHeaders(origin),
+    },
   });
 }
 
@@ -238,9 +247,12 @@ async function handleUploadImage(request, env, origin) {
   try { raw = await request.json(); } catch { return json({ error: 'Bad request.' }, 400, origin); }
 
   const filename = clean(raw.filename, 120) || 'image.jpg';
-  const mimetype = clean(raw.mimetype, 60) || 'image/jpeg';
+  const mimetype = clean(raw.mimetype, 60).toLowerCase() || 'image/jpeg';
   const data = String(raw.data || '');
   if (!data) return json({ error: 'No image data.' }, 400, origin);
+  if (!ALLOWED_IMAGE_TYPES.has(mimetype)) return json({ error: 'Only JPG, PNG, WebP, AVIF or GIF images.' }, 415, origin);
+  // 8MB of bytes is ~11.2MB once base64-encoded; reject before decoding.
+  if (data.length > 12 * 1024 * 1024) return json({ error: 'Image too large (max 8MB).' }, 413, origin);
 
   let bytes;
   try {
