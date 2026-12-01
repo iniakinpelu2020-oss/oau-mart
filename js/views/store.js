@@ -16,7 +16,16 @@ export function renderStore(state) {
       </div>
 
       <div class="vendor-head">
-        <span class="avatar avatar-lg">OM</span>
+        <span class="avatar3d" aria-hidden="true">
+          <span class="avatar3d-cube">
+            <span class="f f1">OM</span>
+            <span class="f f2">${icon('store')}</span>
+            <span class="f f3">₦</span>
+            <span class="f f4">${icon('chat')}</span>
+            <span class="f f5">${icon('star')}</span>
+            <span class="f f6">OAU</span>
+          </span>
+        </span>
         <div class="grow">
           <h1 class="vendor-name">${esc(store.name)}</h1>
           <p class="vendor-handle">${esc(store.tagline)}</p>
