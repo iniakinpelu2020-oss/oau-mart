@@ -13,6 +13,21 @@ const MAX_BODY_BYTES = 20000;
 
 const money = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');
 
+function formatPlacedAt(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso == null ? '' : iso);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = d.getUTCDate();
+  const month = months[d.getUTCMonth()];
+  const year = d.getUTCFullYear();
+  let hour = d.getUTCHours();
+  const minute = d.getUTCMinutes();
+  const ampm = hour >= 12 ? 'pm' : 'am';
+  hour = hour % 12 || 12;
+  const mm = String(minute).padStart(2, '0');
+  return `${day} ${month} ${year}, ${hour}:${mm} ${ampm}`;
+}
+
 function originAllowed(origin) {
   if (!origin) return true; // curl / same-origin requests
   try {
@@ -120,7 +135,7 @@ function buildEmail(order) {
     `Total:    ${money(order.total)}`,
     order.note ? `\nBuyer's note: ${order.note}` : '',
     '',
-    `Placed ${order.placedAt}`,
+    `Placed ${formatPlacedAt(order.placedAt)}`,
   ]
     .filter((line) => line !== '')
     .join('\n');
@@ -165,7 +180,7 @@ function buildEmail(order) {
 
     ${order.note ? `<div style="background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;font-size:14px;color:#555"><strong style="color:#1d1b16">Buyer's note</strong><br>${esc(order.note)}</div>` : ''}
 
-    <p style="font-size:12px;color:#8a8577;text-align:center">Reply by WhatsApp to ${esc(order.phone)} · placed ${esc(order.placedAt)}</p>
+    <p style="font-size:12px;color:#8a8577;text-align:center">Reply by WhatsApp to ${esc(order.phone)} · placed ${esc(formatPlacedAt(order.placedAt))}</p>
   </div>
 </body></html>`;
 
