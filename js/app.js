@@ -1,6 +1,6 @@
 import { store, products as fallbackProducts } from './data.js';
 import { isCmsConfigured, loadCatalog } from './cms.js';
-import { DELIVERY_FEE, LISTING_MESSAGE, ORDER_ENDPOINT, ADMIN_ENDPOINT, ADMIN_TOKEN, esc, icon, naira, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
+import { DELIVERY_FEE, LISTING_MESSAGE, ORDER_ENDPOINT, esc, icon, naira, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
 import { renderStore } from './views/store.js';
 import { missingOptions, renderProduct } from './views/product.js';
 import {
@@ -16,7 +16,7 @@ import {
 import { renderAccount } from './views/account.js';
 import { copilotIntro, renderCopilot, replyFor } from './views/copilot.js';
 import { DEFAULT_FEE, FEES_KEY, addOneMonth, renderSellers, renderSellersGate, isPassSet, isUnlocked, setPass, checkPass, unlock, lock, todayISO } from './views/sellers.js';
-import { renderAdmin, renderAdminGate as renderAdminGateFn, isPassSet as adminPassSet, isUnlocked as adminUnlocked, setPass as adminSetPass, checkPass as adminCheckPass, unlock as adminUnlock, lock as adminLock } from './views/admin.js';
+import { renderAdmin } from './views/admin.js';
 
 /* ------------------------------------------------------------------ state */
 
@@ -69,8 +69,6 @@ const state = {
   cart: loadCart(),
   sheet: null,
   sellers: loadSellers(),
-  adminImages: [],
-  adminBusy: false,
   copilot: {
     open: false,
     messages: [{ from: 'bot', text: copilotIntro() }],
@@ -106,8 +104,6 @@ function viewHtml() {
       if (!isUnlocked()) return renderSellersGate('unlock');
       return renderSellers(state);
     case 'admin':
-      if (!adminPassSet()) return renderAdminGateFn('set');
-      if (!adminUnlocked()) return renderAdminGateFn('unlock');
       return renderAdmin(state);
     case 'store':
     default:
@@ -188,8 +184,8 @@ function bindGallery(view) {
 }
 
 /* ------------------------------------------------ brute-force slowdown
-   The admin/seller gate is a device-local speed bump, but five wrong tries in
-   a row now cost a short wait instead of allowing endless guessing. */
+   The seller gate is a device-local speed bump, but five wrong tries in a row
+   now cost a short wait instead of allowing endless guessing. */
 
 const ATTEMPT_KEY = 'oau-mart-gate-attempts';
 
@@ -419,12 +415,6 @@ function handleAction(action, el, event) {
 
     case 'sellers-lock':
       lock();
-      paint();
-      break;
-
-
-    case 'admin-lock':
-      adminLock();
       paint();
       break;
 
@@ -672,90 +662,6 @@ async function submitCheckout(form, sheet) {
   window.location.href = whatsappLink(message);
 }
 
-/* --------------------------------------------------------- admin publish */
-
-async function submitAdminPublish(form) {
-  const data = new FormData(form);
-  const title = String(data.get('title') || '').trim();
-  const price = Number(data.get('price')) || 0;
-  const stock = String(data.get('stock') || 'in');
-  const stockCount = Number(data.get('stockCount')) || 0;
-  const description = String(data.get('description') || '').trim();
-  const detailsRaw = String(data.get('details') || '').trim();
-  const details = detailsRaw ? detailsRaw.split('\n').map((s) => s.trim()).filter(Boolean) : [];
-  const published = data.get('published') != null;
-
-  const errorEl = form.querySelector('#admin-error');
-  const statusEl = form.querySelector('#admin-status');
-  const button = form.querySelector('button[type="submit"]');
-  const buttonLabel = button ? button.innerHTML : '';
-
-  const showErr = (msg) => {
-    if (errorEl) { errorEl.textContent = msg; errorEl.hidden = false; }
-    if (statusEl) statusEl.hidden = true;
-  };
-  const showStatus = (msg) => {
-    if (statusEl) { statusEl.textContent = msg; statusEl.hidden = false; }
-    if (errorEl) errorEl.hidden = true;
-  };
-
-  if (title.length < 2) { showErr('Please add a product name.'); return; }
-  if (price <= 0) { showErr('Please add a price.'); return; }
-  if (!state.adminImages || !state.adminImages.length) { showErr('Please choose at least one photo.'); return; }
-
-  if (button) { button.disabled = true; button.textContent = 'Publishing…'; }
-  showStatus('Uploading photo…');
-
-  try {
-    // 1. upload all images
-    showStatus(`Uploading ${state.adminImages.length} photo${state.adminImages.length === 1 ? '' : 's'}…`);
-    const uploads = await Promise.all(
-      state.adminImages.map((img) =>
-        fetch(ADMIN_ENDPOINT + 'admin/upload-image', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-admin-token': ADMIN_TOKEN },
-          body: JSON.stringify({ filename: img.filename, mimetype: img.mimetype, data: img.data }),
-        }).then(async (r) => {
-          const j = await r.json().catch(() => ({}));
-          if (!r.ok || !j.assetRef) throw new Error(j.error || 'Image upload failed.');
-          return j.assetRef;
-        })
-      )
-    );
-
-    showStatus('Creating product…');
-    const prodRes = await fetch(ADMIN_ENDPOINT + 'admin/create-product', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-admin-token': ADMIN_TOKEN },
-      body: JSON.stringify({
-        title,
-        price,
-        stock,
-        stockCount,
-        description,
-        details,
-        imageAssetRefs: uploads,
-        published,
-      }),
-    });
-    const prodJson = await prodRes.json().catch(() => ({}));
-    if (!prodRes.ok || !prodJson.ok) {
-      throw new Error(prodJson.error || 'Could not create product.');
-    }
-
-    state.adminImages = [];
-    showStatus('');
-    toast(`${title} published`);
-    // reset form
-    form.reset();
-    paint();
-  } catch (err) {
-    showErr(err && err.message ? err.message : 'Something went wrong.');
-  } finally {
-    if (button) { button.disabled = false; button.innerHTML = buttonLabel; }
-  }
-}
-
 /* --------------------------------------------------------------- listeners */
 
 document.addEventListener('click', (event) => {
@@ -769,49 +675,6 @@ document.addEventListener('input', (event) => {
   if (!target.dataset || target.dataset.input !== 'product-search') return;
   state.search = target.value;
   paint();
-});
-
-document.addEventListener('change', (event) => {
-  const target = event.target;
-  if (!target || !target.dataset || target.dataset.adminImage == null) return;
-  const remaining = 5 - (state.adminImages || []).length;
-  const picked = Array.from(target.files || []);
-  const imagesOnly = picked.filter((file) => file.type.startsWith('image/'));
-
-  if (picked.length && !imagesOnly.length) {
-    toast('Please choose image files only');
-    target.value = '';
-    return;
-  }
-
-  const tooBig = imagesOnly.find((file) => file.size > 8 * 1024 * 1024);
-  if (tooBig) {
-    toast(`${tooBig.name} is too large — use photos under 8MB`);
-    target.value = '';
-    return;
-  }
-
-  if (!remaining) {
-    toast('You already picked 5 photos');
-    target.value = '';
-    return;
-  }
-
-  const files = imagesOnly.slice(0, remaining);
-  if (!files.length) return;
-  let done = 0;
-  files.forEach((file) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = String(reader.result || '');
-      const comma = result.indexOf(',');
-      const base64 = comma >= 0 ? result.slice(comma + 1) : result;
-      state.adminImages = [...(state.adminImages || []), { filename: file.name, mimetype: file.type || 'image/jpeg', data: base64, dataUrl: result }].slice(0, 5);
-      done++;
-      if (done === files.length) paint();
-    };
-    reader.readAsDataURL(file);
-  });
 });
 
 document.addEventListener('submit', (event) => {
@@ -855,45 +718,6 @@ document.addEventListener('submit', (event) => {
       const view = document.getElementById('view');
       if (view) view.innerHTML = renderSellersGate('unlock', 'Wrong password. Try again.');
     }
-    return;
-  }
-
-  if (form.dataset.form === 'admin-set') {
-    const data = new FormData(form);
-    const pass = String(data.get('pass') || '');
-    const confirm = String(data.get('confirm') || '');
-    if (pass.length < 4) { toast('Password must be at least 4 characters'); return; }
-    if (pass !== confirm) { toast('Passwords do not match'); paint(); return; }
-    adminSetPass(pass);
-    adminUnlock();
-    toast('Password set');
-    paint();
-    return;
-  }
-
-  if (form.dataset.form === 'admin-unlock') {
-    const wait = gateWait('admin');
-    if (wait) {
-      toast(`Too many tries — wait ${wait}s`);
-      return;
-    }
-    const data = new FormData(form);
-    const pass = String(data.get('pass') || '');
-    if (adminCheckPass(pass)) {
-      gateReset('admin');
-      adminUnlock();
-      paint();
-    } else {
-      gateFail('admin');
-      toast('Wrong password');
-      const view = document.getElementById('view');
-      if (view) view.innerHTML = renderAdminGateFn('unlock', 'Wrong password. Try again.');
-    }
-    return;
-  }
-
-  if (form.dataset.form === 'admin-publish') {
-    submitAdminPublish(form);
     return;
   }
 
