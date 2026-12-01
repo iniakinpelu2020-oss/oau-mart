@@ -108,14 +108,24 @@ export function renderProduct(state) {
 }
 
 function productGallery(product) {
-  const image = product.image || (product.gallery && product.gallery[0]) || '';
-  const slides = [`<div class="gal-slide"><img src="${esc(image)}" alt="${esc(product.title)}" /></div>`];
+  const images = (Array.isArray(product.gallery) && product.gallery.length
+    ? product.gallery
+    : [product.image].filter(Boolean));
+  const title = product.title;
 
-  // Two detail crops of the same photo, so the gallery reads like a real listing.
-  slides.push(
-    `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:190%;background-position:34% 36%" role="img" aria-label="${esc(product.title)} detail"></div>`,
-    `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:250%;background-position:66% 62%" role="img" aria-label="${esc(product.title)} close-up"></div>`
-  );
+  let slides;
+  if (images.length > 1) {
+    slides = images.map(
+      (src, i) => `<div class="gal-slide"><img src="${esc(src)}" alt="${esc(title)} photo ${i + 1}" /></div>`
+    );
+  } else {
+    const image = images[0] || '';
+    slides = [`<div class="gal-slide"><img src="${esc(image)}" alt="${esc(title)}" /></div>`];
+    slides.push(
+      `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:190%;background-position:34% 36%" role="img" aria-label="${esc(title)} detail"></div>`,
+      `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:250%;background-position:66% 62%" role="img" aria-label="${esc(title)} close-up"></div>`
+    );
+  }
 
   return slides.join('') + '<div class="gal-dots" data-dots>' +
     slides.map((_, i) => `<span class="dot-item${i === 0 ? ' active' : ''}"></span>`).join('') +
