@@ -14,6 +14,7 @@ import {
   renderCart,
 } from './views/cart.js';
 import { renderAccount } from './views/account.js';
+import { copilotIntro, renderCopilot, replyFor } from './views/copilot.js';
 
 /* ------------------------------------------------------------------ state */
 
@@ -48,6 +49,10 @@ const state = {
   selected: {},
   cart: loadCart(),
   sheet: null,
+  copilot: {
+    open: false,
+    messages: [{ from: 'bot', text: copilotIntro() }],
+  },
 };
 
 const TABS = [
@@ -121,6 +126,7 @@ function paint() {
 
   bindGallery(view);
   paintSheet();
+  paintCopilot();
 
   const key = state.route.name + '/' + (state.route.id || '');
   if (key !== lastKey) {
@@ -297,6 +303,23 @@ function handleAction(action, el, event) {
       paint();
       break;
 
+    case 'copilot-toggle':
+      state.copilot.open = !state.copilot.open;
+      paintCopilot();
+      break;
+    case 'copilot-close':
+      state.copilot.open = false;
+      paintCopilot();
+      break;
+    case 'copilot-ask':
+      copilotAsk(el.dataset.text);
+      break;
+    case 'copilot-open-item':
+      state.copilot.open = false;
+      paintCopilot();
+      go('#/product/' + el.dataset.id);
+      break;
+
     case 'clear-product-search':
       state.search = '';
       paint();
@@ -404,6 +427,28 @@ function sheetHtml() {
   </div>`;
 }
 
+/* --------------------------------------------------------------- copilot */
+
+function paintCopilot() {
+  let root = document.getElementById('copilot-root');
+  if (!root) {
+    root = document.createElement('div');
+    root.id = 'copilot-root';
+    document.body.appendChild(root);
+  }
+  root.innerHTML = renderCopilot(state);
+  const box = root.querySelector('[data-copilot-messages]');
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
+function copilotAsk(text) {
+  const body = String(text || '').trim();
+  if (!body) return;
+  state.copilot.messages.push({ from: 'me', text: body });
+  replyFor(body, state).forEach((reply) => state.copilot.messages.push({ from: 'bot', ...reply }));
+  paintCopilot();
+}
+
 function paintSheet() {
   let root = document.getElementById('sheet-root');
   if (!state.sheet) {
@@ -492,6 +537,13 @@ document.addEventListener('submit', (event) => {
   event.preventDefault();
   if (form.dataset.form === 'checkout' && state.sheet && state.sheet.type === 'checkout') {
     submitCheckout(form, state.sheet);
+    return;
+  }
+
+  if (form.dataset.form === 'copilot') {
+    const input = form.querySelector('input[name="message"]');
+    copilotAsk(input ? input.value : '');
+    if (input) input.value = '';
   }
 });
 
