@@ -1,6 +1,6 @@
 import { store, products as fallbackProducts } from './data.js';
 import { isCmsConfigured, loadCatalog } from './cms.js';
-import { DELIVERY_FEE, LISTING_MESSAGE, esc, icon, naira, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
+import { DELIVERY_FEE, LISTING_MESSAGE, ORDER_ENDPOINT, esc, icon, naira, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
 import { renderStore } from './views/store.js';
 import { missingOptions, renderProduct } from './views/product.js';
 import {
@@ -504,7 +504,7 @@ function paintSheet() {
 
 /* --------------------------------------------------------------- checkout */
 
-function submitCheckout(form, sheet) {
+async function submitCheckout(form, sheet) {
   const data = new FormData(form);
   const name = String(data.get('name') || '').trim();
   const phone = String(data.get('phone') || '').trim();
@@ -541,9 +541,46 @@ function submitCheckout(form, sheet) {
   }
 
   const ref = newOrderRef();
-  const message = buildOrderMessage({ ref, lines, buyer: name, phone, delivery, payment, address, note });
+  const button = form.querySelector('button[type="submit"]');
 
-  window.open(whatsappLink(message), '_blank', 'noopener');
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Sending…';
+  }
+
+  // The order is emailed to the admin by the site's own endpoint. If email is
+  // not set up (or the network drops), fall back to the WhatsApp order so a
+  // buyer is never stuck.
+  let emailed = false;
+  try {
+    const response = await fetch(ORDER_ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        ref,
+        name,
+        phone,
+        delivery,
+        payment,
+        address,
+        note,
+        items: lines.map((line) => ({
+          title: line.product.title,
+          options: optionsLabel(line.item),
+          qty: line.item.qty,
+          price: line.product.price,
+        })),
+      }),
+    });
+    emailed = response.ok;
+  } catch {
+    emailed = false;
+  }
+
+  if (button) {
+    button.disabled = false;
+    button.textContent = 'Place order';
+  }
 
   if (sheet.from === 'cart') {
     state.cart = [];
@@ -551,8 +588,17 @@ function submitCheckout(form, sheet) {
   }
 
   closeSheet();
+
+  if (emailed) {
+    toast(`Order ${ref} sent — the admin has your details`);
+    go('#/store');
+    return;
+  }
+
+  const message = buildOrderMessage({ ref, lines, buyer: name, phone, delivery, payment, address, note });
   toast(`Order ${ref} ready — press send in WhatsApp`);
   go('#/store');
+  window.location.href = whatsappLink(message);
 }
 
 /* --------------------------------------------------------------- listeners */

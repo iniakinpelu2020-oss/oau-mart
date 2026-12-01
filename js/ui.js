@@ -9,6 +9,10 @@ export const naira = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');
 export const ADMIN_WHATSAPP = '2349154106858';
 export const ADMIN_PHONE_DISPLAY = '+234 915 410 6858';
 
+// Where orders are emailed from. A small Worker holds the email key, so no
+// secret ever reaches the browser.
+export const ORDER_ENDPOINT = 'https://oau-mart-orders.iniakinpelu2020.workers.dev/';
+
 export const whatsappLink = (message, phone = ADMIN_WHATSAPP) =>
   `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
