@@ -129,6 +129,8 @@ function paint() {
   const inCart = cartCount(state);
 
   document.getElementById('tabbar').innerHTML = TABS.map((tab) => {
+    // The Sell tab is a WhatsApp deep link: sellers message the admin, who posts
+    // the item to the catalogue from Sanity. There is no seller login here.
     if (tab.external) {
       return `<a class="tab tab-wa" href="${tab.external}" target="_blank" rel="noopener"
         aria-label="Message the admin on WhatsApp to sell your goods">
@@ -183,6 +185,48 @@ function bindGallery(view) {
     },
     { passive: true }
   );
+}
+
+/* ------------------------------------------------ brute-force slowdown
+   The admin/seller gate is a device-local speed bump, but five wrong tries in
+   a row now cost a short wait instead of allowing endless guessing. */
+
+const ATTEMPT_KEY = 'oau-mart-gate-attempts';
+
+function gateState() {
+  try {
+    return JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function gateWait(name) {
+  const until = Number(gateState()[name + 'Until'] || 0);
+  return until > Date.now() ? Math.ceil((until - Date.now()) / 1000) : 0;
+}
+
+function gateFail(name) {
+  const state_ = gateState();
+  const count = (Number(state_[name]) || 0) + 1;
+  state_[name] = count >= 5 ? 0 : count;
+  if (count >= 5) state_[name + 'Until'] = Date.now() + 30000;
+  try {
+    sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(state_));
+  } catch {
+    /* private mode — the gate still works */
+  }
+}
+
+function gateReset(name) {
+  const state_ = gateState();
+  state_[name] = 0;
+  delete state_[name + 'Until'];
+  try {
+    sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(state_));
+  } catch {
+    /* private mode */
+  }
 }
 
 /* ---------------------------------------------------------------- actions */
@@ -568,12 +612,16 @@ async function submitCheckout(form, sheet) {
 
   const ref = newOrderRef();
   const button = form.querySelector('button[type="submit"]');
+  const buttonLabel = button ? button.innerHTML : '';
 
   if (button) {
     button.disabled = true;
     button.textContent = 'Sending…';
   }
 
+  // The order is emailed to the admin by the site's own endpoint. If email is
+  // not set up (or the network drops), fall back to the WhatsApp order so a
+  // buyer is never stuck.
   let emailed = false;
   try {
     const response = await fetch(ORDER_ENDPOINT, {
@@ -602,7 +650,7 @@ async function submitCheckout(form, sheet) {
 
   if (button) {
     button.disabled = false;
-    button.textContent = 'Place order';
+    button.innerHTML = buttonLabel;
   }
 
   if (sheet.from === 'cart') {
@@ -640,6 +688,7 @@ async function submitAdminPublish(form) {
   const errorEl = form.querySelector('#admin-error');
   const statusEl = form.querySelector('#admin-status');
   const button = form.querySelector('button[type="submit"]');
+  const buttonLabel = button ? button.innerHTML : '';
 
   const showErr = (msg) => {
     if (errorEl) { errorEl.textContent = msg; errorEl.hidden = false; }
@@ -658,6 +707,7 @@ async function submitAdminPublish(form) {
   showStatus('Uploading photo…');
 
   try {
+    // 1. upload all images
     showStatus(`Uploading ${state.adminImages.length} photo${state.adminImages.length === 1 ? '' : 's'}…`);
     const uploads = await Promise.all(
       state.adminImages.map((img) =>
@@ -696,12 +746,13 @@ async function submitAdminPublish(form) {
     state.adminImages = [];
     showStatus('');
     toast(`${title} published`);
+    // reset form
     form.reset();
     paint();
   } catch (err) {
     showErr(err && err.message ? err.message : 'Something went wrong.');
   } finally {
-    if (button) { button.disabled = false; button.textContent = 'Publish product'; }
+    if (button) { button.disabled = false; button.innerHTML = buttonLabel; }
   }
 }
 
@@ -723,7 +774,30 @@ document.addEventListener('input', (event) => {
 document.addEventListener('change', (event) => {
   const target = event.target;
   if (!target || !target.dataset || target.dataset.adminImage == null) return;
-  const files = Array.from(target.files || []).slice(0, 5 - (state.adminImages || []).length);
+  const remaining = 5 - (state.adminImages || []).length;
+  const picked = Array.from(target.files || []);
+  const imagesOnly = picked.filter((file) => file.type.startsWith('image/'));
+
+  if (picked.length && !imagesOnly.length) {
+    toast('Please choose image files only');
+    target.value = '';
+    return;
+  }
+
+  const tooBig = imagesOnly.find((file) => file.size > 8 * 1024 * 1024);
+  if (tooBig) {
+    toast(`${tooBig.name} is too large — use photos under 8MB`);
+    target.value = '';
+    return;
+  }
+
+  if (!remaining) {
+    toast('You already picked 5 photos');
+    target.value = '';
+    return;
+  }
+
+  const files = imagesOnly.slice(0, remaining);
   if (!files.length) return;
   let done = 0;
   files.forEach((file) => {
@@ -763,13 +837,21 @@ document.addEventListener('submit', (event) => {
   }
 
   if (form.dataset.form === 'sellers-unlock') {
+    const wait = gateWait('sellers');
+    if (wait) {
+      toast(`Too many tries — wait ${wait}s`);
+      return;
+    }
     const data = new FormData(form);
     const pass = String(data.get('pass') || '');
     if (checkPass(pass)) {
+      gateReset('sellers');
       unlock();
       paint();
     } else {
+      gateFail('sellers');
       toast('Wrong password');
+      // re-render gate with error
       const view = document.getElementById('view');
       if (view) view.innerHTML = renderSellersGate('unlock', 'Wrong password. Try again.');
     }
@@ -790,12 +872,19 @@ document.addEventListener('submit', (event) => {
   }
 
   if (form.dataset.form === 'admin-unlock') {
+    const wait = gateWait('admin');
+    if (wait) {
+      toast(`Too many tries — wait ${wait}s`);
+      return;
+    }
     const data = new FormData(form);
     const pass = String(data.get('pass') || '');
     if (adminCheckPass(pass)) {
+      gateReset('admin');
       adminUnlock();
       paint();
     } else {
+      gateFail('admin');
       toast('Wrong password');
       const view = document.getElementById('view');
       if (view) view.innerHTML = renderAdminGateFn('unlock', 'Wrong password. Try again.');
@@ -846,6 +935,7 @@ window.addEventListener('hashchange', () => {
 /* -------------------------------------------------------------------- boot */
 
 async function boot() {
+  // Splash: skip instantly for repeat visits or reduced-motion users.
   const splash = document.getElementById('splash');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const seen = sessionStorage.getItem('oau-splash-seen') === '1';
