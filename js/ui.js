@@ -13,6 +13,11 @@ export const ADMIN_PHONE_DISPLAY = '+234 915 410 6858';
 // secret ever reaches the browser.
 export const ORDER_ENDPOINT = 'https://oau-mart-orders.iniakinpelu2020.workers.dev/';
 
+// Admin publish endpoint (Worker holds the Sanity write token). The admin token is
+// a client-side speed bump only — the real secret stays in the Worker.
+export const ADMIN_ENDPOINT = 'https://oau-mart-orders.iniakinpelu2020.workers.dev/';
+export const ADMIN_TOKEN = 'NoLI00bqAExX0YnbfOPKuNIebfPHoPt1hiX-0z2ot10';
+
 export const whatsappLink = (message, phone = ADMIN_WHATSAPP) =>
   `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
