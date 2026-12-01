@@ -1,20 +1,15 @@
-// Read-only CMS catalog loader.
+// Read-only catalogue loader.
 //
-// The app fetches PUBLISHED products from a CMS project + dataset using
-// public read access only — no tokens, no API keys, no write calls and no
-// uploads anywhere in this file.
+// Fetches PUBLISHED products from the Sanity dataset using public read access
+// only — no tokens, no API keys, no write calls anywhere in this file.
 //
 // Configure it in index.html before app.js loads:
 //
-//   window.OAU_CMS = {
-//     provider: 'sanity',
-//     projectId: 'l1refbnu',
-//     dataset: 'production',
-//     apiVersion: '2023-01-01'
-//   };
+//   window.OAU_CMS = { provider: 'sanity', projectId: 'l1refbnu', dataset: 'production', apiVersion: '2023-01-01' };
 //
-// If no projectId is configured, or the request fails, the app quietly falls
-// back to the sample catalog in js/data.js so every screen still works.
+// If the dataset is empty the store shows an honest "nothing posted yet" state.
+// If the request fails the bundled fallback catalogue is used so the page never
+// breaks.
 
 const DEFAULT_CONFIG = {
   provider: 'sanity',
@@ -32,35 +27,18 @@ export function isCmsConfigured() {
   return Boolean(getCmsConfig().projectId);
 }
 
-// GROQ: only published documents (drafts live under `drafts.`), mapped to the
-// shape the UI uses. `published != false` means a document is visible unless
-// it was explicitly unpublished — so no extra boolean is required on new items.
 const CATALOG_QUERY = /* groq */ `
-{
-  "vendor": *[_type == "vendor" && published != false] | order(_updatedAt desc) [0]{
-    "id": slug.current,
-    name,
-    handle,
-    verified,
-    location,
-    pickupPoint,
-    bio,
-    rating,
-    reviews,
-    followers
-  },
-  "products": *[_type == "product" && published != false] | order(_createdAt desc) {
-    "id": slug.current,
-    title,
-    price,
-    stock,
-    stockCount,
-    description,
-    details,
-    "options": options[]{ name, values, required },
-    "image": image.asset->url,
-    "gallery": gallery[].asset->url
-  }
+*[_type == "product" && published != false] | order(_createdAt desc) {
+  "id": slug.current,
+  title,
+  price,
+  stock,
+  stockCount,
+  description,
+  details,
+  "options": options[]{ name, values, required },
+  "image": image.asset->url,
+  "gallery": gallery[].asset->url
 }
 `;
 
@@ -70,51 +48,37 @@ function queryUrl({ projectId, dataset, apiVersion }) {
 }
 
 /**
- * Fetch the published catalog. Never throws.
- * Returns { source, status, vendor, products, error, config } where status is
+ * Fetch the published catalogue. Never throws.
+ * Returns { source, status, products, error } where status is
  * 'live' | 'empty' | 'error' | 'unconfigured'.
  */
-export async function loadCatalog(sample) {
+export async function loadCatalog(fallbackProducts) {
   const config = getCmsConfig();
   if (!config.projectId) {
-    return { source: 'sample', status: 'unconfigured', config, error: null, vendor: sample.vendor, products: sample.products };
+    return { source: 'fallback', status: 'unconfigured', error: null, products: fallbackProducts };
   }
 
   try {
-    const res = await fetch(queryUrl(config), {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      // public, cacheable read
-      cache: 'no-cache',
-    });
-
+    const res = await fetch(queryUrl(config), { method: 'GET', headers: { Accept: 'application/json' } });
     const payload = await res.json().catch(() => null);
+
     if (!res.ok) {
       const detail = payload && payload.error && payload.error.description;
-      throw new Error(detail ? `${res.status}: ${detail}` : `CMS responded ${res.status}`);
+      throw new Error(detail ? `${res.status}: ${detail}` : `Catalogue responded ${res.status}`);
     }
-    if (payload && payload.error) {
-      throw new Error(payload.error.description || 'CMS query error');
-    }
+    if (payload && payload.error) throw new Error(payload.error.description || 'Catalogue query error');
 
-    const result = (payload && payload.result) || {};
-    const vendor = result.vendor ? { ...sample.vendor, ...result.vendor } : sample.vendor;
-    const products = (result.products || []).filter((p) => p && p.title).map(normaliseProduct);
+    const products = ((payload && payload.result) || []).filter((p) => p && p.title).map(normaliseProduct);
+    if (!products.length) return { source: 'cms', status: 'empty', error: null, products: [] };
 
-    if (!products.length) {
-      return { source: 'sample', status: 'empty', config, error: null, vendor, products: sample.products };
-    }
-
-    return { source: 'cms', status: 'live', config, error: null, vendor, products };
+    return { source: 'cms', status: 'live', error: null, products };
   } catch (error) {
-    console.warn('[OAU Storefront] CMS read failed, using sample catalog.', error);
+    console.warn('[OAU Mart] Catalogue read failed, using the fallback list.', error);
     return {
-      source: 'sample',
+      source: 'fallback',
       status: 'error',
-      config,
       error: String((error && error.message) || error),
-      vendor: sample.vendor,
-      products: sample.products,
+      products: fallbackProducts,
     };
   }
 }
@@ -136,7 +100,6 @@ function normaliseProduct(p, index) {
       values: Array.isArray(o.values) ? o.values : [],
       required: o.required !== false,
     })),
-    sold: Number(p.sold) || 0,
   };
 }
 

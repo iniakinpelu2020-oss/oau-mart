@@ -1,51 +1,62 @@
-import {
-  vendor as sampleVendor,
-  products as sampleProducts,
-  orders as seedOrders,
-  chats as seedChats,
-  dashboard,
-  payouts as seedPayouts,
-} from './data.js';
+import { store, products as fallbackProducts } from './data.js';
 import { isCmsConfigured, loadCatalog } from './cms.js';
-import { esc, icon, naira, LISTING_MESSAGE, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
+import { DELIVERY_FEE, esc, icon, naira, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
 import { renderStore } from './views/store.js';
 import { missingOptions, renderProduct } from './views/product.js';
-import { renderOrders } from './views/orders.js';
-import { renderChats, renderThread } from './views/chats.js';
-import { renderDashboard } from './views/dashboard.js';
-import { renderPayouts } from './views/payouts.js';
+import {
+  buildOrderMessage,
+  cartCount,
+  cartKey,
+  cartLines,
+  cartSubtotal,
+  newOrderRef,
+  optionsLabel,
+  renderCart,
+} from './views/cart.js';
 import { renderAccount } from './views/account.js';
 
 /* ------------------------------------------------------------------ state */
 
+const CART_KEY = 'oau-mart-cart-v1';
+
+function loadCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+    return Array.isArray(saved)
+      ? saved
+          .filter((item) => item && item.id && Number(item.qty) > 0)
+          .map((item) => ({ id: String(item.id), options: item.options || {}, qty: Math.min(20, Number(item.qty) || 1) }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCart() {
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify(state.cart));
+  } catch {
+    /* private mode — the cart still works for this visit */
+  }
+}
+
 const state = {
   route: { name: 'store', id: null },
-  catalog: { source: 'sample', vendor: sampleVendor, products: sampleProducts },
-  orders: seedOrders.map((o) => ({ ...o })),
-  chats: seedChats.map((c) => ({ ...c, messages: c.messages.map((m) => ({ ...m })) })),
-  payouts: seedPayouts,
-  tasks: dashboard.tasks.map((t) => ({ ...t })),
+  store,
+  catalog: { status: 'unconfigured', products: fallbackProducts },
   search: '',
-  chatSearch: '',
-  draft: '',
-  cart: [],
   selected: {},
-  ordersFilter: 'to-send',
-  chatsTab: 'questions',
-  chatsFilter: 'all',
-  statsRange: '7d',
+  cart: loadCart(),
   sheet: null,
 };
 
 const TABS = [
   { key: 'store', label: 'Store', icon: 'store', href: '#/store' },
-  { key: 'orders', label: 'Orders', icon: 'receipt', href: '#/orders' },
-  { key: 'chats', label: 'Chats', icon: 'chat', href: '#/chats' },
-  { key: 'dashboard', label: 'Home', icon: 'chart', href: '#/dashboard' },
+  { key: 'cart', label: 'Cart', icon: 'store', href: '#/cart' },
   { key: 'account', label: 'Account', icon: 'user', href: '#/account' },
 ];
 
-const SECTION_OF = { product: 'store', payouts: 'dashboard', chats: 'chats', orders: 'orders' };
+const SECTION_OF = { product: 'store' };
 
 /* ----------------------------------------------------------------- router */
 
@@ -58,14 +69,8 @@ function viewHtml() {
   switch (state.route.name) {
     case 'product':
       return renderProduct(state);
-    case 'orders':
-      return renderOrders(state);
-    case 'chats':
-      return state.route.id ? renderThread(state) : renderChats(state);
-    case 'dashboard':
-      return renderDashboard(state);
-    case 'payouts':
-      return renderPayouts(state);
+    case 'cart':
+      return renderCart(state);
     case 'account':
       return renderAccount(state);
     case 'store':
@@ -82,20 +87,19 @@ function paint() {
   const focusKey = active && active.dataset ? active.dataset.focus : null;
   const caret = focusKey && typeof active.selectionStart === 'number' ? active.selectionStart : null;
 
-  if (state.route.name === 'chats' && state.route.id) {
-    const chat = state.chats.find((c) => c.id === state.route.id);
-    if (chat) chat.unread = false;
-  }
-
   view.innerHTML = viewHtml();
 
   const section = SECTION_OF[state.route.name] || state.route.name;
-  document.getElementById('tabbar').innerHTML = TABS.map(
-    (tab) => `<button class="tab${tab.key === section ? ' active' : ''}" data-action="go" data-href="${tab.href}"
-      ${tab.key === section ? 'aria-current="page"' : ''}>
-      ${icon(tab.icon)}<span>${tab.label}</span>
-    </button>`
-  ).join('');
+  const inCart = cartCount(state);
+
+  document.getElementById('tabbar').innerHTML = TABS.map((tab) => {
+    const active = tab.key === section;
+    return `<button class="tab${active ? ' active' : ''}" data-action="go" data-href="${tab.href}"
+      ${active ? 'aria-current="page"' : ''}>
+      ${icon(tab.icon, tab.key === 'cart' && inCart ? 'cart-icon' : '')}<span>${tab.label}</span>
+      ${tab.key === 'cart' && inCart ? `<span class="tab-badge">${inCart}</span>` : ''}
+    </button>`;
+  }).join('');
 
   if (focusKey) {
     const el = view.querySelector(`[data-focus="${focusKey}"]`);
@@ -106,10 +110,6 @@ function paint() {
   }
 
   bindGallery(view);
-
-  const messages = view.querySelector('[data-messages]');
-  if (messages) messages.scrollTop = messages.scrollHeight;
-
   paintSheet();
 
   const key = state.route.name + '/' + (state.route.id || '');
@@ -158,12 +158,6 @@ function share({ title, text }) {
   toast(url);
 }
 
-function openWhatsApp(message) {
-  const url = whatsappLink(message);
-  window.open(url, '_blank', 'noopener');
-  toast('Opening WhatsApp — send the message to the OAU Mart admin');
-}
-
 function toast(message) {
   let el = document.getElementById('toast');
   if (!el) {
@@ -176,47 +170,48 @@ function toast(message) {
   el.innerHTML = `${icon('check')}<span>${esc(message)}</span>`;
   el.classList.add('show');
   clearTimeout(toast._timer);
-  toast._timer = setTimeout(() => el.classList.remove('show'), 2600);
+  toast._timer = setTimeout(() => el.classList.remove('show'), 3000);
 }
 
 function selectedFor(id) {
   return state.selected[id] || {};
 }
 
-function canCheckout(product) {
+function canOrder(product) {
   return product.stock !== 'out' && missingOptions(product, selectedFor(product.id)).length === 0;
 }
 
-function sendMessage(text) {
-  const chat = state.chats.find((c) => c.id === state.route.id);
-  const body = String(text || '').trim();
-  if (!chat || !body) return;
-  chat.messages.push({ from: 'me', text: body, time: 'Just now' });
-  chat.lastMessage = body;
-  chat.time = 'Now';
-  state.draft = '';
+function addToCart(product) {
+  const key = cartKey({ id: product.id, options: selectedFor(product.id) });
+  const existing = state.cart.find((item) => cartKey(item) === key);
+  const limit = product.stock === 'low' ? Math.max(1, product.stockCount) : 20;
+
+  if (existing) {
+    existing.qty = Math.min(limit, existing.qty + 1);
+  } else {
+    state.cart.push({ id: product.id, options: { ...selectedFor(product.id) }, qty: 1 });
+  }
+
+  saveCart();
+  toast(`${product.title} added to cart`);
   paint();
 }
 
-function chatForOrder(order) {
-  let chat = state.chats.find((c) => c.name === order.buyer);
-  if (!chat) {
-    chat = {
-      id: 'order-' + order.id,
-      type: 'orders',
-      name: order.buyer,
-      initials: order.initials,
-      unread: false,
-      tags: [],
-      lastMessage: order.item,
-      time: 'Now',
-      messages: [
-        { from: 'them', text: `Hi Tomi, I'm the buyer for ${order.id} (${order.item}).`, time: 'Just now' },
-      ],
-    };
-    state.chats.unshift(chat);
+function changeQty(key, delta) {
+  const item = state.cart.find((entry) => cartKey(entry) === key);
+  if (!item) return;
+  item.qty = item.qty + delta;
+  if (item.qty < 1) {
+    state.cart = state.cart.filter((entry) => cartKey(entry) !== key);
   }
-  return chat;
+  saveCart();
+  paint();
+}
+
+function removeLine(key) {
+  state.cart = state.cart.filter((entry) => cartKey(entry) !== key);
+  saveCart();
+  paint();
 }
 
 function closeSheet() {
@@ -236,36 +231,11 @@ function handleAction(action, el, event) {
       break;
 
     case 'share-store':
-      share({
-        title: state.catalog.vendor.name,
-        text: `${state.catalog.vendor.name} on OAU Mart — ${state.catalog.vendor.location} pickup.`,
-      });
+      share({ title: store.name, text: `${store.name} — order campus items on WhatsApp.` });
       break;
     case 'share-product': {
       const product = state.catalog.products.find((p) => p.id === el.dataset.id);
-      if (product) share({ title: product.title, text: `${product.title} — ${naira(product.price)} on ${state.catalog.vendor.name}.` });
-      break;
-    }
-    case 'list-goods':
-      openWhatsApp(LISTING_MESSAGE);
-      break;
-    case 'contact-admin':
-      openWhatsApp(SUPPORT_MESSAGE);
-      break;
-
-    case 'message-vendor':
-      state.sheet = { type: 'message' };
-      paint();
-      break;
-    case 'send-vendor-message': {
-      const input = document.getElementById('sheet-message');
-      const text = input ? input.value.trim() : '';
-      if (!text) {
-        toast('Type a message first');
-        return;
-      }
-      closeSheet();
-      toast('Message sent to ' + state.catalog.vendor.name);
+      if (product) share({ title: product.title, text: `${product.title} — ${naira(product.price)} on OAU Mart.` });
       break;
     }
 
@@ -280,101 +250,46 @@ function handleAction(action, el, event) {
     }
     case 'add-to-cart': {
       const product = state.catalog.products.find((p) => p.id === el.dataset.id);
-      if (!product || !canCheckout(product)) return;
-      state.cart.push({ id: product.id, options: selectedFor(product.id) });
-      toast(`${product.title} added — ${state.cart.length} item${state.cart.length > 1 ? 's' : ''} in cart`);
+      if (!product || !canOrder(product)) return;
+      addToCart(product);
       break;
     }
     case 'buy-now': {
       const product = state.catalog.products.find((p) => p.id === el.dataset.id);
-      if (!product || !canCheckout(product)) return;
-      state.sheet = { type: 'checkout', id: product.id };
+      if (!product || !canOrder(product)) return;
+      state.sheet = {
+        type: 'checkout',
+        from: 'product',
+        items: [{ id: product.id, options: { ...selectedFor(product.id) }, qty: 1 }],
+      };
       paint();
       break;
     }
-    case 'place-order': {
-      const product = state.catalog.products.find((p) => p.id === el.dataset.id);
-      closeSheet();
-      if (product) toast(`${naira(product.price)} order placed for ${product.title} — demo only`);
+
+    case 'cart-inc':
+      changeQty(el.dataset.key, 1);
       break;
-    }
+    case 'cart-dec':
+      changeQty(el.dataset.key, -1);
+      break;
+    case 'cart-remove':
+      removeLine(el.dataset.key);
+      break;
+    case 'clear-cart':
+      state.cart = [];
+      saveCart();
+      toast('Cart emptied');
+      paint();
+      break;
+    case 'checkout':
+      if (!state.cart.length) return;
+      state.sheet = { type: 'checkout', from: 'cart', items: state.cart.map((item) => ({ ...item })) };
+      paint();
+      break;
 
     case 'clear-product-search':
       state.search = '';
       paint();
-      break;
-    case 'clear-chat-search':
-      state.chatSearch = '';
-      paint();
-      break;
-
-    case 'orders-filter':
-      state.ordersFilter = el.dataset.value;
-      paint();
-      break;
-    case 'order-advance': {
-      const order = state.orders.find((o) => o.id === el.dataset.id);
-      if (!order) break;
-      if (order.status === 'to-send') {
-        order.status = 'on-the-way';
-        toast(`${order.id} marked on the way to ${order.buyer.split(' ')[0]}`);
-      } else if (order.status === 'on-the-way') {
-        order.status = 'done';
-        toast(`${order.id} delivered — ${naira(order.amount)} now held safely`);
-      }
-      paint();
-      break;
-    }
-    case 'order-chat': {
-      const order = state.orders.find((o) => o.id === el.dataset.id);
-      if (!order) break;
-      const chat = chatForOrder(order);
-      state.chatsTab = 'orders';
-      go('#/chats/' + chat.id);
-      break;
-    }
-
-    case 'chats-tab':
-      state.chatsTab = el.dataset.value;
-      paint();
-      break;
-    case 'chats-filter':
-      state.chatsFilter = el.dataset.value;
-      paint();
-      break;
-    case 'open-chat':
-      go('#/chats/' + el.dataset.id);
-      break;
-    case 'quick-reply':
-      sendMessage(el.dataset.text);
-      break;
-
-    case 'stats-range':
-      state.statsRange = el.dataset.value;
-      paint();
-      break;
-    case 'toggle-task': {
-      const task = state.tasks.find((t) => t.id === el.dataset.id);
-      if (!task) break;
-      task.done = !task.done;
-      paint();
-      break;
-    }
-
-    case 'withdraw':
-      toast(`${naira(state.payouts.balance.heldSafely)} payout requested to ${state.payouts.bank.name} (demo)`);
-      break;
-    case 'change-bank':
-      toast('Bank changes need a fresh NIN check — coming in the demo build');
-      break;
-    case 'edit-profile':
-      openWhatsApp(SUPPORT_MESSAGE);
-      break;
-    case 'help':
-      openWhatsApp(SUPPORT_MESSAGE);
-      break;
-    case 'retry-cms':
-      refreshCatalog(true);
       break;
 
     case 'sheet-close':
@@ -395,50 +310,74 @@ function sheetHtml() {
   let body = '';
 
   if (sheet.type === 'checkout') {
-    const product = state.catalog.products.find((p) => p.id === sheet.id);
-    if (!product) return '';
-    const chosen = Object.entries(selectedFor(product.id))
-      .map(([name, value]) => `${esc(name)}: ${esc(value)}`)
-      .join(' · ');
-    body = `
-      <p class="sheet-title">Checkout</p>
-      <div class="sheet-body">
-        <div class="row" style="align-items:center;gap:11px">
-          <img src="${esc(product.image)}" alt="" style="width:54px;height:54px;border-radius:12px;object-fit:cover" />
-          <div class="grow">
-            <p class="order-buyer">${esc(product.title)}</p>
-            <p class="order-id">${chosen || 'No options'}</p>
-          </div>
-          <span class="order-amount">${naira(product.price)}</span>
-        </div>
-        <div style="margin-top:12px">
-          <div class="sheet-row"><span class="muted">Pickup</span><span>${esc(state.catalog.vendor.location)}</span></div>
-          <div class="sheet-row"><span class="muted">Delivery</span><span>Campus rider · ₦700</span></div>
-          <div class="sheet-row"><span class="muted">Buyer protection</span><span>Money held safely</span></div>
-          <div class="sheet-row"><span>Total</span><span class="sheet-total">${naira(product.price)}</span></div>
-        </div>
-        <button class="btn btn-primary btn-block" style="margin-top:14px" data-action="place-order" data-id="${esc(product.id)}">
-          Place order · ${naira(product.price)}
-        </button>
-        <p class="sheet-note">Demo checkout — no payment is taken and no card details are entered. Payments in the real app are handled by the platform.</p>
-      </div>`;
-  }
+    const lines = sheet.items
+      .map((item) => {
+        const product = state.catalog.products.find((p) => p.id === item.id);
+        if (!product) return null;
+        return { item, product, key: cartKey(item), lineTotal: product.price * item.qty };
+      })
+      .filter(Boolean);
 
-  if (sheet.type === 'message') {
+    if (!lines.length) return '';
+    const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+
     body = `
-      <p class="sheet-title">Message ${esc(state.catalog.vendor.name)}</p>
-      <div class="sheet-body">
-        <textarea id="sheet-message" placeholder="Hi Tomi, is this still available?"></textarea>
-        <div class="row" style="margin-top:10px;gap:8px">
-          <button class="btn btn-outline grow" data-action="sheet-close">Cancel</button>
-          <button class="btn btn-primary grow" data-action="send-vendor-message">${icon('send', 'ic-sm')} Send</button>
+      <p class="sheet-title">Send your order</p>
+      <form class="sheet-body" data-form="checkout" novalidate>
+        <div class="co-lines">
+          ${lines
+            .map(
+              (line) => `<div class="co-line">
+                <span class="co-line-title">${esc(line.product.title)}</span>
+                <span class="co-line-meta">${optionsLabel(line.item) ? esc(optionsLabel(line.item)) + ' · ' : ''}× ${line.item.qty}</span>
+                <span class="co-line-price">${naira(line.lineTotal)}</span>
+              </div>`
+            )
+            .join('')}
+          <div class="co-line co-line-total"><span>Subtotal</span><span>${naira(subtotal)}</span></div>
         </div>
-        <p class="sheet-note">Messages go straight to the vendor's chat. Replies usually come within 12 minutes.</p>
-      </div>`;
+
+        <label class="field">
+          <span>Your name</span>
+          <input name="name" type="text" autocomplete="name" placeholder="e.g. Chidera Okafor" required />
+        </label>
+        <label class="field">
+          <span>WhatsApp number</span>
+          <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0803 123 4567" required />
+        </label>
+
+        <p class="field-label">Delivery</p>
+        <label class="choice">
+          <input type="radio" name="delivery" value="pickup" checked />
+          <span>Pickup on campus · free</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="delivery" value="rider" />
+          <span>Campus rider · ${naira(DELIVERY_FEE)}</span>
+        </label>
+
+        <label class="field">
+          <span>Address for the rider (hall and block)</span>
+          <input name="address" type="text" placeholder="e.g. Moremi Hall, Block B" />
+        </label>
+        <label class="field">
+          <span>Note for the admin (optional)</span>
+          <textarea name="note" rows="2" placeholder="e.g. I need it before Friday"></textarea>
+        </label>
+
+        <p class="form-error" id="co-error" hidden></p>
+
+        <button class="btn btn-wa btn-block" type="submit" style="margin-top:12px">
+          ${icon('send', 'ic-sm')} Send order on WhatsApp
+        </button>
+        <p class="sheet-note">
+          WhatsApp opens with your order already written out — just press send. The admin confirms the total and payment details there.
+        </p>
+      </form>`;
   }
 
   return `<div class="sheet-backdrop" data-action="sheet-close">
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sheet.type)}">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Send your order">
       <div class="sheet-handle"></div>
       ${body}
     </div>
@@ -459,6 +398,58 @@ function paintSheet() {
   root.innerHTML = sheetHtml();
 }
 
+/* --------------------------------------------------------------- checkout */
+
+function submitCheckout(form, sheet) {
+  const data = new FormData(form);
+  const name = String(data.get('name') || '').trim();
+  const phone = String(data.get('phone') || '').trim();
+  const delivery = data.get('delivery') === 'rider' ? 'rider' : 'pickup';
+  const address = String(data.get('address') || '').trim();
+  const note = String(data.get('note') || '').trim();
+
+  const lines = sheet.items
+    .map((item) => {
+      const product = state.catalog.products.find((p) => p.id === item.id);
+      if (!product) return null;
+      return { item, product, key: cartKey(item), lineTotal: product.price * item.qty };
+    })
+    .filter(Boolean);
+
+  const problem = !lines.length
+    ? 'Your cart is empty — add an item first.'
+    : name.length < 2
+    ? 'Please type your name so the admin knows who is ordering.'
+    : phone.replace(/\D/g, '').length < 10
+    ? 'Please type a WhatsApp number the admin can reach you on.'
+    : delivery === 'rider' && address.length < 4
+    ? 'Add your hall and block so the rider can find you.'
+    : '';
+
+  if (problem) {
+    const error = form.querySelector('#co-error');
+    if (error) {
+      error.textContent = problem;
+      error.hidden = false;
+    }
+    return;
+  }
+
+  const ref = newOrderRef();
+  const message = buildOrderMessage({ ref, lines, buyer: name, phone, delivery, address, note });
+
+  window.open(whatsappLink(message), '_blank', 'noopener');
+
+  if (sheet.from === 'cart') {
+    state.cart = [];
+    saveCart();
+  }
+
+  closeSheet();
+  toast(`Order ${ref} ready — press send in WhatsApp`);
+  go('#/store');
+}
+
 /* --------------------------------------------------------------- listeners */
 
 document.addEventListener('click', (event) => {
@@ -469,27 +460,18 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('input', (event) => {
   const target = event.target;
-  if (!target.dataset || !target.dataset.input) return;
-  const kind = target.dataset.input;
-
-  if (kind === 'product-search') {
-    state.search = target.value;
-    paint();
-  } else if (kind === 'chat-search') {
-    state.chatSearch = target.value;
-    paint();
-  } else if (kind === 'composer') {
-    state.draft = target.value;
-    const button = document.querySelector('.send-btn');
-    if (button) button.disabled = !target.value.trim();
-  }
+  if (!target.dataset || target.dataset.input !== 'product-search') return;
+  state.search = target.value;
+  paint();
 });
 
 document.addEventListener('submit', (event) => {
   const form = event.target.closest('[data-form]');
   if (!form) return;
   event.preventDefault();
-  if (form.dataset.form === 'composer') sendMessage(state.draft);
+  if (form.dataset.form === 'checkout' && state.sheet && state.sheet.type === 'checkout') {
+    submitCheckout(form, state.sheet);
+  }
 });
 
 document.addEventListener('keydown', (event) => {
@@ -498,31 +480,21 @@ document.addEventListener('keydown', (event) => {
 
 window.addEventListener('hashchange', () => {
   state.route = parseRoute();
-  state.draft = '';
   paint();
 });
 
 /* -------------------------------------------------------------------- boot */
 
-async function refreshCatalog(announce = false) {
-  if (announce) toast('Checking the CMS catalog…');
-  const catalog = await loadCatalog({ vendor: sampleVendor, products: sampleProducts });
-  state.catalog = catalog;
-  paint();
-
-  if (announce) {
-    if (catalog.status === 'live') toast(`Live catalog loaded — ${catalog.products.length} products`);
-    else if (catalog.status === 'empty') toast('Connected to the CMS, but nothing is published yet');
-    else if (catalog.status === 'error') toast('CMS read failed — still showing sample data');
-  }
-}
-
 async function boot() {
   state.route = parseRoute();
   paint();
-  await refreshCatalog(false);
+
+  const catalog = await loadCatalog(fallbackProducts);
+  state.catalog = catalog;
+  paint();
+
   if (!isCmsConfigured()) {
-    console.info('[OAU Storefront] No CMS project configured — using the bundled sample catalog.');
+    console.info('[OAU Mart] No catalogue project configured — using the fallback list.');
   }
 }
 

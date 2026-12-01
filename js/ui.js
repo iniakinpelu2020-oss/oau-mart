@@ -24,7 +24,10 @@ export const LISTING_MESSAGE = [
 ].join('\n');
 
 export const SUPPORT_MESSAGE =
-  'Hello OAU Mart admin, I need help with an order on OAU Mart.';
+  'Hello OAU Mart, I would like to ask about an item on the store.';
+
+// Campus rider fee, shown in the cart and added to the WhatsApp order summary.
+export const DELIVERY_FEE = 700;
 
 export const esc = (value = '') =>
   String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

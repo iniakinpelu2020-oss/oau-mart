@@ -7,82 +7,72 @@ import {
   topBar,
   whatsappLink,
 } from '../ui.js';
+import { cartCount } from './cart.js';
 
 export function renderAccount(state) {
-  const vendor = state.catalog.vendor;
-  const openOrders = state.orders.filter((o) => o.status !== 'done').length;
-  const unread = state.chats.filter((c) => c.unread).length;
+  const store = state.store;
+  const inCart = cartCount(state);
 
   return `
-    ${topBar({ title: 'Account', sub: 'Your OAU Mart account' })}
+    ${topBar({ title: 'Account', sub: 'Shopping help and support' })}
 
     <div class="pad stack" style="padding-top:14px">
       <div class="card">
         <div class="profile-card">
-          <span class="avatar avatar-lg">${esc(vendor.initials || 'OM')}</span>
+          <span class="avatar avatar-lg">OM</span>
           <div class="grow">
-            <p class="profile-name">
-              ${esc(vendor.name)}
-              ${vendor.verified ? `<span style="color:var(--purple-500);vertical-align:-3px">${icon('check', 'ic-sm')}</span>` : ''}
-            </p>
-            <p class="profile-meta">${esc(vendor.location)} · pickup at ${esc(vendor.pickupPoint)}</p>
+            <p class="profile-name">${esc(store.name)}</p>
+            <p class="profile-meta">${esc(store.tagline)}</p>
             <div class="row" style="margin-top:7px;gap:6px;flex-wrap:wrap">
-              <span class="tag">${icon('shield', 'ic-sm')} Curated by OAU Mart</span>
+              <span class="tag">${icon('pin', 'ic-sm')} ${esc(store.location)}</span>
             </div>
           </div>
         </div>
         <div class="row" style="margin-top:13px;gap:8px">
-          <button class="btn btn-soft btn-sm grow" data-action="go" data-href="#/store">View storefront</button>
-          <a class="btn btn-outline btn-sm grow" href="${whatsappLink(SUPPORT_MESSAGE)}" target="_blank" rel="noopener">Contact admin</a>
+          <button class="btn btn-soft btn-sm grow" data-action="go" data-href="#/store">Browse items</button>
+          <a class="btn btn-outline btn-sm grow" href="${whatsappLink(SUPPORT_MESSAGE)}" target="_blank" rel="noopener">Chat admin</a>
         </div>
       </div>
 
-      ${listGoodsCard()}
-
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">How listings work</h2>
-          <span class="card-note">Admin-posted</span>
+          <h2 class="card-title">How ordering works</h2>
+          <span class="card-note">${inCart ? `${inCart} in cart` : 'WhatsApp'}</span>
         </div>
         <ul class="list-steps">
-          <li><b>1</b><span>Message the admin on WhatsApp with your product name, price in ₦, units left and campus pickup spot.</span></li>
-          <li><b>2</b><span>Pay the listing fee — the admin confirms your payment before anything is posted.</span></li>
-          <li><b>3</b><span>The admin reviews the item and publishes it to OAU Mart, where campus shoppers can find it.</span></li>
+          <li><b>1</b><span>Add what you want to the cart, then tap <b>Send order on WhatsApp</b>.</span></li>
+          <li><b>2</b><span>The admin confirms your items, the total and payment details in the chat.</span></li>
+          <li><b>3</b><span>Pay the admin, then collect on campus or get it sent by a campus rider.</span></li>
         </ul>
         <p class="tiny muted" style="margin-top:11px;line-height:1.5">
-          No seller sign-up, no upload form: every listing is reviewed and posted by the OAU Mart admin.
+          No account or card details are needed to order. Everything is confirmed with the admin on WhatsApp.
         </p>
       </div>
 
       <div class="card">
-        <button class="check-item" data-action="go" data-href="#/orders" style="padding-top:2px">
-          <span class="check-mark todo">${icon('receipt')}</span>
-          <span class="grow">
-            <span class="check-label">Orders</span>
-            <span class="check-detail" style="display:block">${openOrders} order${openOrders === 1 ? '' : 's'} in progress</span>
-          </span>
-          <span style="color:var(--muted)">${icon('arrow', 'ic-sm')}</span>
-        </button>
-        <button class="check-item" data-action="go" data-href="#/chats">
-          <span class="check-mark todo">${icon('chat')}</span>
-          <span class="grow">
-            <span class="check-label">Chats</span>
-            <span class="check-detail" style="display:block">${unread ? `${unread} unread message${unread > 1 ? 's' : ''}` : 'All caught up'}</span>
-          </span>
-          <span style="color:var(--muted)">${icon('arrow', 'ic-sm')}</span>
-        </button>
-        <a class="check-item" href="${whatsappLink(SUPPORT_MESSAGE)}" target="_blank" rel="noopener" style="text-decoration:none;width:100%;text-align:left">
-          <span class="check-mark todo">${icon('chat')}</span>
-          <span class="grow">
-            <span class="check-label">Support &amp; payments</span>
-            <span class="check-detail" style="display:block">WhatsApp the admin · ${ADMIN_PHONE_DISPLAY}</span>
-          </span>
-          <span style="color:var(--muted)">${icon('arrow', 'ic-sm')}</span>
-        </a>
+        <div class="card-head">
+          <h2 class="card-title">Delivery &amp; pickup</h2>
+          <span class="card-note">On campus</span>
+        </div>
+        <div class="sheet-row"><span class="muted">Pickup</span><span>Free</span></div>
+        <div class="sheet-row"><span class="muted">Campus rider</span><span>₦700</span></div>
+        <div class="sheet-row"><span class="muted">Coverage</span><span>All OAU halls</span></div>
+        <p class="tiny muted" style="margin-top:11px;line-height:1.5">${esc(store.pickupPoint)}</p>
       </div>
 
+      <a class="card check-item" href="${whatsappLink(SUPPORT_MESSAGE)}" target="_blank" rel="noopener" style="text-decoration:none;width:100%;text-align:left">
+        <span class="check-mark todo">${icon('chat')}</span>
+        <span class="grow">
+          <span class="check-label">Support</span>
+          <span class="check-detail" style="display:block">WhatsApp the admin · ${ADMIN_PHONE_DISPLAY}</span>
+        </span>
+        <span style="color:var(--muted)">${icon('arrow', 'ic-sm')}</span>
+      </a>
+
+      ${listGoodsCard()}
+
       <p class="tiny muted" style="text-align:center;padding-bottom:6px">
-        OAU Mart · curated catalogue for Obafemi Awolowo University shoppers
+        OAU Mart · Obafemi Awolowo University campus storefront
       </p>
     </div>
   `;

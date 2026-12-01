@@ -1,15 +1,18 @@
-import { esc, icon, naira, stockChip, topBar } from '../ui.js';
+import { esc, icon, naira, stockChip } from '../ui.js';
 
 export function renderProduct(state) {
   const product = state.catalog.products.find((p) => p.id === state.route.id);
   if (!product) {
     return `
-      ${topBar({ title: 'Product', back: true })}
+      <header class="topbar">
+        <button class="icon-btn ghost" data-action="go" data-href="#/store" aria-label="Back to store">${icon('back')}</button>
+        <div class="grow"><h1 class="topbar-title">Item</h1></div>
+      </header>
       <div class="pad" style="padding-top:16px">
         <div class="empty">
           <span class="empty-icon">${icon('search')}</span>
-          <p class="empty-title">Product not found</p>
-          <p class="empty-text">It may have been unpublished from the store catalog.</p>
+          <p class="empty-title">Item not found</p>
+          <p class="empty-text">It may have been sold or taken down by the admin.</p>
           <button class="btn btn-soft btn-sm" data-action="go" data-href="#/store">Back to store</button>
         </div>
       </div>`;
@@ -20,17 +23,19 @@ export function renderProduct(state) {
   const soldOut = product.stock === 'out';
   const blocked = soldOut || missing.length > 0;
 
-  const gallery = productGallery(product);
-
   return `
-    ${topBar({
-      title: 'Product',
-      sub: product.title,
-      back: true,
-      actions: `<button class="icon-btn" data-action="share-product" data-id="${esc(product.id)}" aria-label="Share this product">${icon('share')}</button>`,
-    })}
+    <header class="topbar">
+      <button class="icon-btn ghost" data-action="back" aria-label="Go back">${icon('back')}</button>
+      <div class="grow">
+        <h1 class="topbar-title">Item</h1>
+        <p class="topbar-sub">${esc(product.title)}</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" data-action="share-product" data-id="${esc(product.id)}" aria-label="Share this item">${icon('share')}</button>
+      </div>
+    </header>
 
-    <div class="gallery" data-gallery>${gallery}</div>
+    <div class="gallery" data-gallery>${productGallery(product)}</div>
 
     <div class="detail-wrap stack">
       <div>
@@ -41,8 +46,8 @@ export function renderProduct(state) {
         <p class="detail-price">${naira(product.price)}</p>
         <p class="stock-line">
           ${icon('truck', 'ic-sm')}
-          ${soldOut ? 'Out of stock — restocking soon' : `${product.stockCount} available · ${product.sold || 0} sold`}
-          <span style="margin-left:auto">${esc(state.catalog.vendor.location)} pickup</span>
+          ${soldOut ? 'Out of stock — ask the admin about the next drop' : `${product.stockCount} available`}
+          <span style="margin-left:auto">Order on WhatsApp</span>
         </p>
       </div>
 
@@ -54,7 +59,7 @@ export function renderProduct(state) {
           : ''
       }
 
-      ${product.options
+      ${(product.options || [])
         .map(
           (group) => `
         <div class="option-group">
@@ -84,17 +89,17 @@ export function renderProduct(state) {
       <div class="action-bar">
         ${
           soldOut
-            ? `<p class="action-note">${icon('alert')} Sold out — tap Message to ask about the next drop.</p>`
+            ? `<p class="action-note">${icon('alert')} Sold out — chat the admin to ask about the next drop.</p>`
             : missing.length
             ? `<p class="action-note">${icon('alert')} Select ${missing.map(esc).join(' and ')} to continue.</p>`
-            : `<p class="action-note ok">${icon('check')} Ready — pickup at ${esc(state.catalog.vendor.location)}.</p>`
+            : `<p class="action-note ok">${icon('check')} Ready — order it on WhatsApp, collect on campus.</p>`
         }
         <div class="action-buttons">
           <button class="btn btn-outline" data-action="add-to-cart" data-id="${esc(product.id)}" ${blocked ? 'disabled' : ''}>
             Add to cart
           </button>
           <button class="btn btn-primary" data-action="buy-now" data-id="${esc(product.id)}" ${blocked ? 'disabled' : ''}>
-            Buy now
+            Order now
           </button>
         </div>
       </div>
