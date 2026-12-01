@@ -103,7 +103,7 @@ export function renderSellers(state) {
   const summary = summarise(sellers);
 
   return `
-    ${topBar({ title: 'Sellers & fees', sub: `${naira(DEFAULT_FEE)} a month per seller` })}
+    ${topBar({ title: 'Sellers & fees', sub: `${naira(DEFAULT_FEE)} a month per seller`, actions: `<button class="icon-btn ghost" data-action="sellers-lock" aria-label="Lock tracker">${icon('shield')}</button>` })}
 
     <div class="pad stack" style="padding-top:14px">
       <div class="card">
@@ -167,5 +167,84 @@ export function renderSellers(state) {
       <p class="tiny muted" style="text-align:center;padding:4px 0 8px;line-height:1.5">
         Kept on this phone only · nothing is uploaded
       </p>
+    </div>`;
+}
+
+/* ------------------------------ password gate (client-side speed bump) */
+
+const PASS_KEY = 'oau-mart-sellers-pass';
+const UNLOCK_KEY = 'oau-mart-sellers-unlocked';
+
+function simpleHash(value) {
+  let h = 5381;
+  for (let i = 0; i < value.length; i++) h = ((h << 5) + h + value.charCodeAt(i)) | 0;
+  return String(h >>> 0);
+}
+
+export function isPassSet() {
+  return !!localStorage.getItem(PASS_KEY);
+}
+
+export function setPass(value) {
+  localStorage.setItem(PASS_KEY, simpleHash(value));
+}
+
+export function checkPass(value) {
+  return simpleHash(value) === localStorage.getItem(PASS_KEY);
+}
+
+export function isUnlocked() {
+  return sessionStorage.getItem(UNLOCK_KEY) === '1';
+}
+
+export function unlock() {
+  sessionStorage.setItem(UNLOCK_KEY, '1');
+}
+
+export function lock() {
+  sessionStorage.removeItem(UNLOCK_KEY);
+}
+
+export function resetPass() {
+  localStorage.removeItem(PASS_KEY);
+  sessionStorage.removeItem(UNLOCK_KEY);
+}
+
+export function renderSellersGate(mode, error = '') {
+  const err = error ? `<p class="tiny" style="color:var(--red);text-align:center;margin:6px 0 0">${esc(error)}</p>` : '';
+
+  if (mode === 'set') {
+    return `
+      ${topBar({ title: 'Protect this page', sub: 'Set a password for the seller tracker' })}
+      <div class="pad stack" style="padding-top:14px">
+        <div class="card">
+          <p class="small muted" style="line-height:1.5;margin:0 0 12px">
+            Choose a password. It is stored only on this device — there is no recovery,
+            so write it down somewhere safe.
+          </p>
+          <form class="stack" data-form="sellers-set" novalidate>
+            <label class="field"><span>Password</span><input name="pass" type="password" autocomplete="new-password" required minlength="4" /></label>
+            <label class="field"><span>Confirm</span><input name="confirm" type="password" autocomplete="new-password" required minlength="4" /></label>
+            ${err}
+            <button class="btn btn-primary btn-block" type="submit" style="margin-top:4px">Set password</button>
+          </form>
+        </div>
+      </div>`;
+  }
+
+  return `
+    ${topBar({ title: 'Seller tracker', sub: 'Enter your password to continue' })}
+    <div class="pad stack" style="padding-top:14px">
+      <div class="card">
+        <form class="stack" data-form="sellers-unlock" novalidate>
+          <label class="field"><span>Password</span><input name="pass" type="password" autocomplete="current-password" autofocus required /></label>
+          ${err}
+          <button class="btn btn-primary btn-block" type="submit" style="margin-top:4px">Unlock</button>
+        </form>
+        <button class="link-btn plain" data-action="sellers-reset" style="margin-top:12px;width:100%;text-align:center">Forgot password? Reset</button>
+        <p class="tiny muted" style="text-align:center;margin-top:6px;line-height:1.4">
+          Resetting clears only the password — your seller list stays.
+        </p>
+      </div>
     </div>`;
 }
