@@ -1,15 +1,21 @@
-// OAU Mart order notifier.
+// OAU Mart order notifier + admin publisher.
 //
 // A tiny standalone Worker. The storefront POSTs an order here and it is
-// emailed to the admin through Resend. The API key lives only as a Worker
-// secret — it is never in the site's JavaScript.
+// emailed to the admin through Resend. The admin endpoints let the in-app
+// /#/admin page upload images and publish products to Sanity.
 //
-// Secrets:  RESEND_API_KEY (required)
+// Secrets:  RESEND_API_KEY (required for orders)
+//           SANITY_WRITE_TOKEN (required for admin publish)
+//           ADMIN_TOKEN (shared with the frontend admin gate)
 // Vars:     ORDER_EMAIL, FROM_EMAIL (optional)
 
 const DEFAULT_ORDER_EMAIL = 'iniakinpelu2020@gmail.com';
 const DEFAULT_FROM_EMAIL = 'OAU Mart <onboarding@resend.dev>';
 const MAX_BODY_BYTES = 20000;
+
+const SANITY_PROJECT_ID = 'l1refbnu';
+const SANITY_DATASET = 'production';
+const SANITY_API_VERSION = '2023-01-01';
 
 const money = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');
 
@@ -42,8 +48,8 @@ function originAllowed(origin) {
 function corsHeaders(origin) {
   return {
     'access-control-allow-origin': origin || '*',
-    'access-control-allow-methods': 'POST, OPTIONS',
-    'access-control-allow-headers': 'content-type',
+    'access-control-allow-methods': 'POST, OPTIONS, GET',
+    'access-control-allow-headers': 'content-type, x-admin-token',
     'access-control-max-age': '86400',
     vary: 'origin',
   };
@@ -213,6 +219,133 @@ async function sendOrderEmail(env, order) {
   return { ok: true };
 }
 
+/* ------------------------------ admin (Sanity) helpers */
+
+function sanityUrl(path) {
+  return `https://${SANITY_PROJECT_ID}.api.sanity.io/v${SANITY_API_VERSION}${path}`;
+}
+
+function checkAdmin(request, env) {
+  const token = request.headers.get('x-admin-token');
+  return Boolean(env.ADMIN_TOKEN) && token === env.ADMIN_TOKEN;
+}
+
+async function handleUploadImage(request, env, origin) {
+  if (!env.SANITY_WRITE_TOKEN) return json({ error: 'Sanity not configured.' }, 503, origin);
+  if (!checkAdmin(request, env)) return json({ error: 'Unauthorized.' }, 401, origin);
+
+  let raw;
+  try { raw = await request.json(); } catch { return json({ error: 'Bad request.' }, 400, origin); }
+
+  const filename = clean(raw.filename, 120) || 'image.jpg';
+  const mimetype = clean(raw.mimetype, 60) || 'image/jpeg';
+  const data = String(raw.data || '');
+  if (!data) return json({ error: 'No image data.' }, 400, origin);
+
+  let bytes;
+  try {
+    const bin = atob(data);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  } catch {
+    return json({ error: 'Bad image data.' }, 400, origin);
+  }
+  if (bytes.length > 8 * 1024 * 1024) return json({ error: 'Image too large (max 8MB).' }, 413, origin);
+
+  const url = sanityUrl(`/assets/images/${SANITY_DATASET}?filename=${encodeURIComponent(filename)}`);
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${env.SANITY_WRITE_TOKEN}`,
+      'content-type': mimetype,
+    },
+    body: bytes,
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    console.error('[OAU Mart] Sanity asset upload failed:', res.status, detail.slice(0, 500));
+    return json({ error: 'Image upload failed.' }, 502, origin);
+  }
+  const result = await res.json();
+  const doc = result && result.document;
+  if (!doc || !doc._id) return json({ error: 'Upload returned no asset.' }, 502, origin);
+  return json({ assetRef: doc._id, url: doc.url }, 200, origin);
+}
+
+async function handleCreateProduct(request, env, origin) {
+  if (!env.SANITY_WRITE_TOKEN) return json({ error: 'Sanity not configured.' }, 503, origin);
+  if (!checkAdmin(request, env)) return json({ error: 'Unauthorized.' }, 401, origin);
+
+  let raw;
+  try { raw = await request.json(); } catch { return json({ error: 'Bad request.' }, 400, origin); }
+
+  const title = clean(raw.title, 90);
+  if (title.length < 2) return json({ error: 'Title required.' }, 400, origin);
+  const price = Math.max(0, Number(raw.price) || 0);
+  const stock = ['in', 'low', 'out'].includes(raw.stock) ? raw.stock : 'in';
+  const stockCount = Math.max(0, Math.min(9999, Number(raw.stockCount) || 0));
+  const description = clean(raw.description, 600);
+  const details = Array.isArray(raw.details)
+    ? raw.details.map((d) => clean(d, 120)).filter(Boolean).slice(0, 20)
+    : [];
+  const published = raw.published !== false;
+  const imageAssetRef = clean(raw.imageAssetRef, 120);
+  if (!imageAssetRef) return json({ error: 'Image required.' }, 400, origin);
+
+  const options = Array.isArray(raw.options)
+    ? raw.options
+        .slice(0, 10)
+        .map((o) => ({
+          _type: 'productOption',
+          name: clean(o && o.name, 60),
+          values: Array.isArray(o && o.values)
+            ? o.values.map((v) => clean(v, 60)).filter(Boolean).slice(0, 20)
+            : [],
+          required: !(o && o.required === false),
+        }))
+        .filter((o) => o.name && o.values.length)
+    : [];
+
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 96) || 'product';
+
+  const doc = {
+    _type: 'product',
+    title,
+    slug: { _type: 'slug', current: slug },
+    price,
+    stock,
+    stockCount,
+    description,
+    details,
+    options,
+    image: { _type: 'image', asset: { _type: 'reference', _ref: imageAssetRef } },
+    published,
+  };
+
+  const url = sanityUrl(`/data/mutate/${SANITY_DATASET}`);
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${env.SANITY_WRITE_TOKEN}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ mutations: [{ create: doc }] }),
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    console.error('[OAU Mart] Sanity mutate failed:', res.status, detail.slice(0, 500));
+    return json({ error: 'Could not create product.' }, 502, origin);
+  }
+  const result = await res.json();
+  const created = result && result.results && result.results[0];
+  return json({ ok: true, id: created && created.id, slug }, 200, origin);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -222,7 +355,18 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(origin) });
 
     if (url.pathname === '/health') {
-      return json({ ok: true, email: Boolean(env.RESEND_API_KEY) }, 200, origin);
+      return json(
+        { ok: true, email: Boolean(env.RESEND_API_KEY), sanity: Boolean(env.SANITY_WRITE_TOKEN) },
+        200,
+        origin
+      );
+    }
+
+    if (url.pathname === '/admin/upload-image' && request.method === 'POST') {
+      return handleUploadImage(request, env, origin);
+    }
+    if (url.pathname === '/admin/create-product' && request.method === 'POST') {
+      return handleCreateProduct(request, env, origin);
     }
 
     if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405, origin);
