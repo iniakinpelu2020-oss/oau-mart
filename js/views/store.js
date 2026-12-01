@@ -1,4 +1,4 @@
-import { esc, icon, naira, stockChip, stockMeta } from '../ui.js';
+import { esc, icon, listGoodsCard, naira, stockChip, stockMeta } from '../ui.js';
 
 export function renderStore(state) {
   const vendor = state.catalog.vendor;
@@ -14,7 +14,7 @@ export function renderStore(state) {
     <header class="store-hero">
       <div class="hero-top">
         <span class="hero-brand">${icon('store')} OAU Storefront</span>
-        <span class="hero-pill">${icon('shield')} Verified vendor</span>
+        <span class="hero-pill">${icon('shield')} Curated by OAU Mart</span>
       </div>
 
       <div class="vendor-head">
@@ -89,6 +89,8 @@ export function renderStore(state) {
                </div>`
         }
       </div>
+
+      ${listGoodsCard()}
 
       ${cmsStatus(state.catalog)}
     </div>

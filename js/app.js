@@ -5,10 +5,9 @@ import {
   chats as seedChats,
   dashboard,
   payouts as seedPayouts,
-  setupChecklist,
 } from './data.js';
 import { isCmsConfigured, loadCatalog } from './cms.js';
-import { esc, icon, naira } from './ui.js';
+import { esc, icon, naira, LISTING_MESSAGE, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
 import { renderStore } from './views/store.js';
 import { missingOptions, renderProduct } from './views/product.js';
 import { renderOrders } from './views/orders.js';
@@ -26,7 +25,6 @@ const state = {
   chats: seedChats.map((c) => ({ ...c, messages: c.messages.map((m) => ({ ...m })) })),
   payouts: seedPayouts,
   tasks: dashboard.tasks.map((t) => ({ ...t })),
-  checklist: setupChecklist.map((item) => ({ ...item })),
   search: '',
   chatSearch: '',
   draft: '',
@@ -160,6 +158,12 @@ function share({ title, text }) {
   toast(url);
 }
 
+function openWhatsApp(message) {
+  const url = whatsappLink(message);
+  window.open(url, '_blank', 'noopener');
+  toast('Opening WhatsApp — send the message to the OAU Mart admin');
+}
+
 function toast(message) {
   let el = document.getElementById('toast');
   if (!el) {
@@ -234,7 +238,7 @@ function handleAction(action, el, event) {
     case 'share-store':
       share({
         title: state.catalog.vendor.name,
-        text: `${state.catalog.vendor.name} on OAU Storefront — ${state.catalog.vendor.location} pickup.`,
+        text: `${state.catalog.vendor.name} on OAU Mart — ${state.catalog.vendor.location} pickup.`,
       });
       break;
     case 'share-product': {
@@ -242,18 +246,11 @@ function handleAction(action, el, event) {
       if (product) share({ title: product.title, text: `${product.title} — ${naira(product.price)} on ${state.catalog.vendor.name}.` });
       break;
     }
-    case 'share-referral':
-      share({ title: 'OAU Storefront', text: 'Sell on OAU Storefront with my code TOMI-OAU — we both get ₦1,500.' });
+    case 'list-goods':
+      openWhatsApp(LISTING_MESSAGE);
       break;
-    case 'copy-referral':
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText('TOMI-OAU').then(
-          () => toast('Referral code copied'),
-          () => toast('Your code: TOMI-OAU')
-        );
-      } else {
-        toast('Your code: TOMI-OAU');
-      }
+    case 'contact-admin':
+      openWhatsApp(SUPPORT_MESSAGE);
       break;
 
     case 'message-vendor':
@@ -364,20 +361,6 @@ function handleAction(action, el, event) {
       break;
     }
 
-    case 'setup-item': {
-      const item = state.checklist.find((i) => i.id === el.dataset.id);
-      if (!item) break;
-      if (item.done) {
-        toast(item.label + ' is already complete');
-      } else {
-        item.done = true;
-        item.detail = item.id === 'pickup' ? 'Added: Awo Hall gate' : item.detail;
-        toast(item.label + ' added');
-        paint();
-      }
-      break;
-    }
-
     case 'withdraw':
       toast(`${naira(state.payouts.balance.heldSafely)} payout requested to ${state.payouts.bank.name} (demo)`);
       break;
@@ -385,14 +368,10 @@ function handleAction(action, el, event) {
       toast('Bank changes need a fresh NIN check — coming in the demo build');
       break;
     case 'edit-profile':
-      toast('Profile editing is managed in the vendor settings');
+      openWhatsApp(SUPPORT_MESSAGE);
       break;
     case 'help':
-      toast('Support: support@oaustorefront.ng · replies within a day');
-      break;
-    case 'add-product':
-      state.sheet = { type: 'add-product' };
-      paint();
+      openWhatsApp(SUPPORT_MESSAGE);
       break;
     case 'retry-cms':
       refreshCatalog(true);
@@ -455,21 +434,6 @@ function sheetHtml() {
           <button class="btn btn-primary grow" data-action="send-vendor-message">${icon('send', 'ic-sm')} Send</button>
         </div>
         <p class="sheet-note">Messages go straight to the vendor's chat. Replies usually come within 12 minutes.</p>
-      </div>`;
-  }
-
-  if (sheet.type === 'add-product') {
-    body = `
-      <p class="sheet-title">Add a product</p>
-      <div class="sheet-body">
-        <p class="small" style="color:var(--ink-soft);line-height:1.6">
-          Products live in your store CMS, so photos and prices stay in one place. Publish a
-          <strong>product</strong> document with a title, price, stock status and options, and it appears here automatically.
-        </p>
-        <div class="sheet-row" style="margin-top:10px"><span class="muted">Catalog source</span><span>${state.catalog.source === 'cms' ? 'Live CMS' : 'Sample data'}</span></div>
-        <div class="sheet-row"><span class="muted">File uploads</span><span>Not in this app</span></div>
-        <button class="btn btn-primary btn-block" style="margin-top:14px" data-action="sheet-close">Got it</button>
-        <p class="sheet-note">No write tokens or upload handlers are stored in this frontend — the app only reads published items.</p>
       </div>`;
   }
 

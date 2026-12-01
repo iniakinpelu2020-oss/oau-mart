@@ -368,9 +368,3 @@ export const dashboard = {
   ranges: ['24h', '7d', '30d', '3m', '6m'],
 };
 
-export const setupChecklist = [
-  { id: 'email', label: 'Email address', detail: 'tomithrifts@gmail.com', done: true },
-  { id: 'nin', label: 'ID / NIN', detail: 'Verified with NIN slip', done: true },
-  { id: 'bank', label: 'Bank account', detail: 'GTBank · •••• 4821', done: true },
-  { id: 'pickup', label: 'Pickup / address', detail: 'Add a second pickup point', done: false },
-];

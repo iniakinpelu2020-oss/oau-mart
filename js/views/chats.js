@@ -1,4 +1,4 @@
-import { avatar, esc, icon, naira, pills, topBar } from '../ui.js';
+import { ADMIN_PHONE_DISPLAY, SUPPORT_MESSAGE, avatar, esc, icon, naira, pills, topBar, whatsappLink } from '../ui.js';
 
 const CHAT_FILTERS = [
   { value: 'all', label: 'All' },
@@ -53,8 +53,27 @@ export function renderChats(state) {
                <button class="btn btn-soft btn-sm" data-action="chats-filter" data-value="all">Show all chats</button>
              </div>`
       }
+      ${supportCard()}
     </div>
   `;
+}
+
+function supportCard() {
+  return `
+    <div class="card support-card" style="margin-top:14px">
+      <div class="row" style="gap:10px;align-items:flex-start">
+        <span class="list-icon" style="background:var(--green-bg);color:var(--green)">${icon('chat')}</span>
+        <div class="grow">
+          <p class="card-title">Need help from the admin?</p>
+          <p class="tiny muted" style="margin-top:3px;line-height:1.5">
+            Order, delivery and payment questions are handled on WhatsApp.
+          </p>
+        </div>
+      </div>
+      <a class="btn btn-wa btn-block btn-sm" style="margin-top:11px" href="${whatsappLink(SUPPORT_MESSAGE)}" target="_blank" rel="noopener">
+        ${icon('chat', 'ic-sm')} Chat ${ADMIN_PHONE_DISPLAY}
+      </a>
+    </div>`;
 }
 
 function filteredThreads(state) {

@@ -17,21 +17,31 @@ Any static file server works, e.g. `python3 -m http.server 3000`.
 
 | Route | Screen |
 | --- | --- |
-| `#/store` | Vendor storefront — verified badge, campus pickup point, bio, share/message, product search, product grid with ₦ prices and stock |
+| `#/store` | Curated storefront — store name, campus pickup point, bio, share/message, product search, product grid with ₦ prices and stock, and a "List Your Goods on OAU Mart" WhatsApp card |
 | `#/product/:id` | Product detail — gallery, description, stock, required option selectors (checkout stays blocked until they are chosen), Add to cart, Buy now |
 | `#/orders` | Orders with To send / On the way / Done / All pills, buyer, item, delivery status, amount |
 | `#/chats` | Chats with Questions / Orders toggle, search, All / Unread / Top customer / Follow up chips |
 | `#/chats/:id` | Message thread for buyer questions and pickup arrangements, with quick replies |
-| `#/dashboard` | Monthly paid orders and revenue, money breakdown (held safely / on its way / in your bank), Share my store and Add product, to-do orders, store views and visitors with 24h / 7d / 30d / 3m / 6m pills |
+| `#/dashboard` | Monthly paid orders and revenue, money breakdown (held safely / on its way / in your bank), Share my store and List your goods (WhatsApp), to-do orders, store views and visitors with 24h / 7d / 30d / 3m / 6m pills |
 | `#/payouts` | Balance breakdown, payout bank, payment history |
-| `#/account` | Profile card, setup checklist (email, ID/NIN, bank, pickup), Free Forever plan badge, referral card |
+| `#/account` | Profile card, "List Your Goods" WhatsApp card, how admin listing works, orders/chats shortcuts, support and payments on WhatsApp (+234 915 410 6858) |
 
 Every filter, tab, chat, task and product page works out of the box on the bundled sample data.
+
+### Listing goods (admin-assisted, no seller sign-up)
+
+There is no vendor registration, seller sign-up or "Become a Seller" form anywhere in this app.
+Anyone who wants to list goods messages the OAU Mart admin on **WhatsApp
+[+234 915 410 6858](https://wa.me/2349154106858)** using the **List Your Goods on OAU Mart** card
+(storefront and account) or the dashboard quick action. The message is pre-filled with the product
+details, price in ₦, units left and campus pickup spot. Listings are reviewed, **paid for and
+published directly by the OAU Mart admin after payment** — the seller never uploads or writes
+anything from this client.
 
 ## Data
 
 - `js/data.js` — sample OAU student vendor data: vendor profile, 6 products with photos and
-  options, 8 orders, 8 chat threads, balances, payment history, dashboard stats, setup checklist.
+  options, 8 orders, 8 chat threads, balances, payment history and dashboard stats.
 - `js/cms.js` — catalog loader.
 
 ### Connecting a CMS (public read only)
@@ -136,7 +146,7 @@ gives you an app-like icon. Future content changes need no redeploy; only schema
 - No API secrets, write tokens, private webhook URLs, custom login/password code or file-upload
   handlers exist in this frontend.
 - The CMS integration is read-only and public (`apicdn`), so nothing sensitive can leak from the browser.
-- `Add product` explains that catalog writes and uploads belong in the CMS, not in the client.
+- `List Your Goods` opens a pre-filled WhatsApp message to the admin (+234 915 410 6858); there is no seller sign-up, listing upload or "Become a Seller" form in the frontend.
 - Checkout is a demo sheet: no card fields, no payment calls.
 
 ## Structure

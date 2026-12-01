@@ -1,4 +1,4 @@
-import { avatar, esc, icon, naira, pills, topBar } from '../ui.js';
+import { ADMIN_PHONE_DISPLAY, SUPPORT_MESSAGE, avatar, esc, icon, naira, pills, topBar, whatsappLink } from '../ui.js';
 
 const FILTERS = [
   { value: 'to-send', label: 'To send' },
@@ -49,6 +49,9 @@ export function renderOrders(state) {
                <button class="btn btn-soft btn-sm" data-action="orders-filter" data-value="all">See all orders</button>
              </div>`
       }
+      <a class="btn btn-soft btn-block btn-sm" style="margin-top:12px" href="${whatsappLink(SUPPORT_MESSAGE)}" target="_blank" rel="noopener">
+        ${icon('chat', 'ic-sm')} Order problem? Chat the admin · ${ADMIN_PHONE_DISPLAY}
+      </a>
     </div>
   `;
 }

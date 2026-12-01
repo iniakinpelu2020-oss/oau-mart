@@ -2,6 +2,30 @@
 
 export const naira = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');
 
+/* ------------------------------------------------- assisted listing (WhatsApp) */
+// Listings are handled by the OAU Mart admin: there is no seller sign-up, no
+// upload form and no write access in this app. Vendors contact the admin,
+// pay, and the admin publishes the item from the CMS.
+export const ADMIN_WHATSAPP = '2349154106858';
+export const ADMIN_PHONE_DISPLAY = '+234 915 410 6858';
+
+export const whatsappLink = (message, phone = ADMIN_WHATSAPP) =>
+  `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
+export const LISTING_MESSAGE = [
+  'Hello OAU Mart admin, I want to list goods on OAU Mart.',
+  '',
+  'Product name:',
+  'Price (₦):',
+  'Units left:',
+  'Campus pickup spot:',
+  '',
+  'Please send the listing payment details so I can pay and confirm.',
+].join('\n');
+
+export const SUPPORT_MESSAGE =
+  'Hello OAU Mart admin, I need help with an order on OAU Mart.';
+
 export const esc = (value = '') =>
   String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -61,6 +85,27 @@ export function pills(items, activeValue, action, extraAttrs = '') {
       </button>`;
     })
     .join('')}</div>`;
+}
+
+/** The only way to list goods: message the admin on WhatsApp. */
+export function listGoodsCard() {
+  return `
+    <div class="card list-card">
+      <span class="list-icon">${icon('store')}</span>
+      <h2 class="card-title">List Your Goods on OAU Mart</h2>
+      <p class="small" style="color:var(--ink-soft);line-height:1.55">
+        Selling is handled by the OAU Mart admin. Send your product details, price in ₦, units left
+        and campus pickup spot on WhatsApp, then pay the listing fee.
+      </p>
+      <p class="tiny muted" style="line-height:1.5">
+        Listings are reviewed, paid for and published directly by the admin after payment — there is
+        no seller sign-up or upload form in this app.
+      </p>
+      <a class="btn btn-wa btn-block" href="${whatsappLink(LISTING_MESSAGE)}" target="_blank" rel="noopener">
+        ${icon('chat', 'ic-sm')} Chat the admin on WhatsApp
+      </a>
+      <p class="tiny muted" style="text-align:center">${ADMIN_PHONE_DISPLAY}</p>
+    </div>`;
 }
 
 export const topBar = ({ title, sub, back, actions = '' }) => `

@@ -56,9 +56,9 @@ export function renderDashboard(state) {
           <span class="qa-icon">${icon('share')}</span>
           Share my store
         </button>
-        <button class="quick-action" data-action="add-product">
-          <span class="qa-icon">${icon('plus')}</span>
-          Add product
+        <button class="quick-action" data-action="list-goods">
+          <span class="qa-icon">${icon('chat')}</span>
+          List your goods
         </button>
       </div>
 
