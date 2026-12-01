@@ -1,0 +1,124 @@
+import { esc, icon, naira, stockChip, topBar } from '../ui.js';
+
+export function renderProduct(state) {
+  const product = state.catalog.products.find((p) => p.id === state.route.id);
+  if (!product) {
+    return `
+      ${topBar({ title: 'Product', back: true })}
+      <div class="pad" style="padding-top:16px">
+        <div class="empty">
+          <span class="empty-icon">${icon('search')}</span>
+          <p class="empty-title">Product not found</p>
+          <p class="empty-text">It may have been unpublished from the store catalog.</p>
+          <button class="btn btn-soft btn-sm" data-action="go" data-href="#/store">Back to store</button>
+        </div>
+      </div>`;
+  }
+
+  const selected = state.selected[product.id] || {};
+  const missing = missingOptions(product, selected);
+  const soldOut = product.stock === 'out';
+  const blocked = soldOut || missing.length > 0;
+
+  const gallery = productGallery(product);
+
+  return `
+    ${topBar({
+      title: 'Product',
+      sub: product.title,
+      back: true,
+      actions: `<button class="icon-btn" data-action="share-product" data-id="${esc(product.id)}" aria-label="Share this product">${icon('share')}</button>`,
+    })}
+
+    <div class="gallery" data-gallery>${gallery}</div>
+
+    <div class="detail-wrap stack">
+      <div>
+        <div class="row-between" style="align-items:flex-start">
+          <h1 class="detail-title grow">${esc(product.title)}</h1>
+          ${stockChip(product)}
+        </div>
+        <p class="detail-price">${naira(product.price)}</p>
+        <p class="stock-line">
+          ${icon('truck', 'ic-sm')}
+          ${soldOut ? 'Out of stock — restocking soon' : `${product.stockCount} available · ${product.sold || 0} sold`}
+          <span style="margin-left:auto">${esc(state.catalog.vendor.location)} pickup</span>
+        </p>
+      </div>
+
+      <p class="detail-desc">${esc(product.description)}</p>
+
+      ${
+        product.details && product.details.length
+          ? `<ul class="detail-list">${product.details.map((d) => `<li>${icon('check')}<span>${esc(d)}</span></li>`).join('')}</ul>`
+          : ''
+      }
+
+      ${product.options
+        .map(
+          (group) => `
+        <div class="option-group">
+          <div class="option-label">
+            ${esc(group.name)}
+            ${group.required ? '<span class="req">Required</span>' : ''}
+            <span class="option-value">${selected[group.name] ? esc(selected[group.name]) : 'Select one'}</span>
+          </div>
+          <div class="opt-row" role="group" aria-label="${esc(group.name)}">
+            ${group.values
+              .map(
+                (value) => `<button
+                  class="opt${selected[group.name] === value ? ' selected' : ''}"
+                  data-action="pick-option"
+                  data-id="${esc(product.id)}"
+                  data-group="${esc(group.name)}"
+                  data-value="${esc(value)}"
+                  aria-pressed="${selected[group.name] === value}"
+                  ${soldOut ? 'disabled' : ''}>${esc(value)}</button>`
+              )
+              .join('')}
+          </div>
+        </div>`
+        )
+        .join('')}
+
+      <div class="action-bar">
+        ${
+          soldOut
+            ? `<p class="action-note">${icon('alert')} Sold out — tap Message to ask about the next drop.</p>`
+            : missing.length
+            ? `<p class="action-note">${icon('alert')} Select ${missing.map(esc).join(' and ')} to continue.</p>`
+            : `<p class="action-note ok">${icon('check')} Ready — pickup at ${esc(state.catalog.vendor.location)}.</p>`
+        }
+        <div class="action-buttons">
+          <button class="btn btn-outline" data-action="add-to-cart" data-id="${esc(product.id)}" ${blocked ? 'disabled' : ''}>
+            Add to cart
+          </button>
+          <button class="btn btn-primary" data-action="buy-now" data-id="${esc(product.id)}" ${blocked ? 'disabled' : ''}>
+            Buy now
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function productGallery(product) {
+  const image = product.image || (product.gallery && product.gallery[0]) || '';
+  const slides = [`<div class="gal-slide"><img src="${esc(image)}" alt="${esc(product.title)}" /></div>`];
+
+  // Two detail crops of the same photo, so the gallery reads like a real listing.
+  slides.push(
+    `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:190%;background-position:34% 36%" role="img" aria-label="${esc(product.title)} detail"></div>`,
+    `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:250%;background-position:66% 62%" role="img" aria-label="${esc(product.title)} close-up"></div>`
+  );
+
+  return slides.join('') + '<div class="gal-dots" data-dots>' +
+    slides.map((_, i) => `<span class="dot-item${i === 0 ? ' active' : ''}"></span>`).join('') +
+    '</div>';
+}
+
+export function missingOptions(product, selected = {}) {
+  return (product.options || [])
+    .filter((group) => group.required !== false && !selected[group.name])
+    .map((group) => group.name);
+}
