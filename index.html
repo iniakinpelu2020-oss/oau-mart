@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles-3d.css" />
 </head>
 <body>
   <div id="splash" class="splash" aria-hidden="true">
@@ -28,14 +29,7 @@
     Catalogue source (public read only). Published items in this Sanity
     dataset appear in the store automatically. No tokens or secrets belong here.
   -->
-  <script>
-    window.OAU_CMS = {
-      provider: 'sanity',
-      projectId: 'l1refbnu',
-      dataset: 'production',
-      apiVersion: '2023-01-01'
-    };
-  </script>
+  <script src="js/config.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
