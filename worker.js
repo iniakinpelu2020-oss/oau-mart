@@ -105,7 +105,7 @@ function readOrder(raw) {
   if (delivery === 'rider' && address.length < 4) return { error: 'A rider needs a hall and block.' };
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const deliveryFee = delivery === 'rider' ? 500 : 0要从;
+  const deliveryFee = delivery === 'rider' ? 500 : 0;
 
   return {
     order: {
