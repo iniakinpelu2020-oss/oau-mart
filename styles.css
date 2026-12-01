@@ -759,3 +759,9 @@ textarea::placeholder { color: #a79dba; }
   margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--red);
   background: var(--red-bg); border-radius: 10px; padding: 8px 10px; line-height: 1.4;
 }
+
+/* ---------- sell tab (WhatsApp) ---------- */
+.tabbar { grid-template-columns: repeat(4, 1fr); }
+a.tab { text-decoration: none; }
+.tab-wa { color: #128c4a; }
+.tab-wa span { font-weight: 750; }

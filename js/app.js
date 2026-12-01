@@ -1,6 +1,6 @@
 import { store, products as fallbackProducts } from './data.js';
 import { isCmsConfigured, loadCatalog } from './cms.js';
-import { DELIVERY_FEE, esc, icon, naira, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
+import { DELIVERY_FEE, LISTING_MESSAGE, esc, icon, naira, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
 import { renderStore } from './views/store.js';
 import { missingOptions, renderProduct } from './views/product.js';
 import {
@@ -53,6 +53,7 @@ const state = {
 const TABS = [
   { key: 'store', label: 'Store', icon: 'store', href: '#/store' },
   { key: 'cart', label: 'Cart', icon: 'store', href: '#/cart' },
+  { key: 'sell', label: 'Sell', icon: 'chat', external: whatsappLink(LISTING_MESSAGE) },
   { key: 'account', label: 'Account', icon: 'user', href: '#/account' },
 ];
 
@@ -93,6 +94,15 @@ function paint() {
   const inCart = cartCount(state);
 
   document.getElementById('tabbar').innerHTML = TABS.map((tab) => {
+    // The Sell tab is a WhatsApp deep link: sellers message the admin, who posts
+    // the item to the catalogue from Sanity. There is no seller login here.
+    if (tab.external) {
+      return `<a class="tab tab-wa" href="${tab.external}" target="_blank" rel="noopener"
+        aria-label="Message the admin on WhatsApp to sell your goods">
+        ${icon(tab.icon)}<span>${tab.label}</span>
+      </a>`;
+    }
+
     const active = tab.key === section;
     return `<button class="tab${active ? ' active' : ''}" data-action="go" data-href="${tab.href}"
       ${active ? 'aria-current="page"' : ''}>
