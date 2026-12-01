@@ -79,6 +79,20 @@ Sign in with the Sanity account that owns `l1refbnu`, create a **Vendor** docume
 **Products**. Use **Publish** for anything that should appear in the storefront — a document left as
 a draft is not returned by the public query.
 
+#### Publishing the Studio (so you can post from a phone)
+
+`studio/sanity.cli.js` fixes the address to **https://oau-mart.sanity.studio**. From the machine that
+holds the `studio/` folder:
+
+```bash
+cd studio
+npx sanity login      # opens a browser; sign in with the account that owns l1refbnu
+npm run deploy        # builds and uploads the Studio
+```
+
+Then open `https://oau-mart.sanity.studio` on your phone and sign in once — "Add to Home Screen"
+gives you an app-like icon. Future content changes need no redeploy; only schema changes do.
+
 #### Document shapes
 
 ```json
