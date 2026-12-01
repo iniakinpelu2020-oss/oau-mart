@@ -153,6 +153,13 @@ function paint() {
   if (key !== lastKey) {
     window.scrollTo(0, 0);
     lastKey = key;
+    const viewEl = document.getElementById('view');
+    if (viewEl) {
+      viewEl.classList.remove('view-enter');
+      void viewEl.offsetWidth;
+      viewEl.classList.add('view-enter');
+      setTimeout(() => viewEl.classList.remove('view-enter'), 320);
+    }
   }
 }
 
@@ -663,6 +670,21 @@ window.addEventListener('hashchange', () => {
 /* -------------------------------------------------------------------- boot */
 
 async function boot() {
+  // Splash: skip instantly for repeat visits or reduced-motion users.
+  const splash = document.getElementById('splash');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const seen = sessionStorage.getItem('oau-splash-seen') === '1';
+  const skip = reduced || seen;
+  if (splash) {
+    if (skip) {
+      splash.classList.add('splash-done');
+    } else {
+      setTimeout(() => splash.classList.add('splash-done'), 1200);
+    }
+    splash.addEventListener('click', () => splash.classList.add('splash-done'));
+    sessionStorage.setItem('oau-splash-seen', '1');
+  }
+
   state.route = parseRoute();
   paint();
 
