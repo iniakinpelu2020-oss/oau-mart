@@ -15,6 +15,7 @@ import {
 } from './views/cart.js';
 import { renderAccount } from './views/account.js';
 import { copilotIntro, renderCopilot, replyFor } from './views/copilot.js';
+import { DEFAULT_FEE, FEES_KEY, addOneMonth, renderSellers, todayISO } from './views/sellers.js';
 
 /* ------------------------------------------------------------------ state */
 
@@ -41,6 +42,23 @@ function saveCart() {
   }
 }
 
+function loadSellers() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FEES_KEY) || '[]');
+    return Array.isArray(saved) ? saved.filter((s) => s && s.id && s.name) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSellers() {
+  try {
+    localStorage.setItem(FEES_KEY, JSON.stringify(state.sellers));
+  } catch {
+    /* private mode */
+  }
+}
+
 const state = {
   route: { name: 'store', id: null },
   store,
@@ -49,6 +67,7 @@ const state = {
   selected: {},
   cart: loadCart(),
   sheet: null,
+  sellers: loadSellers(),
   copilot: {
     open: false,
     messages: [{ from: 'bot', text: copilotIntro() }],
@@ -62,7 +81,7 @@ const TABS = [
   { key: 'account', label: 'Account', icon: 'user', href: '#/account' },
 ];
 
-const SECTION_OF = { product: 'store' };
+const SECTION_OF = { product: 'store', sellers: '' };
 
 /* ----------------------------------------------------------------- router */
 
@@ -79,6 +98,8 @@ function viewHtml() {
       return renderCart(state);
     case 'account':
       return renderAccount(state);
+    case 'sellers':
+      return renderSellers(state);
     case 'store':
     default:
       return renderStore(state);
@@ -320,6 +341,24 @@ function handleAction(action, el, event) {
       go('#/product/' + el.dataset.id);
       break;
 
+    case 'fee-paid': {
+      const seller = state.sellers.find((s) => s.id === el.dataset.id);
+      if (!seller) return;
+      seller.payments = [...(seller.payments || []), todayISO()];
+      saveSellers();
+      toast(`${seller.name} marked paid — next due ${addOneMonth(seller.payments[seller.payments.length - 1])}`);
+      paint();
+      break;
+    }
+    case 'fee-delete': {
+      const seller = state.sellers.find((s) => s.id === el.dataset.id);
+      state.sellers = state.sellers.filter((s) => s.id !== el.dataset.id);
+      saveSellers();
+      toast(`${seller ? seller.name : 'Seller'} removed`);
+      paint();
+      break;
+    }
+
     case 'clear-product-search':
       state.search = '';
       paint();
@@ -537,6 +576,25 @@ document.addEventListener('submit', (event) => {
   event.preventDefault();
   if (form.dataset.form === 'checkout' && state.sheet && state.sheet.type === 'checkout') {
     submitCheckout(form, state.sheet);
+    return;
+  }
+
+  if (form.dataset.form === 'fee-add') {
+    const data = new FormData(form);
+    const name = String(data.get('name') || '').trim();
+    const phone = String(data.get('phone') || '').trim();
+    const amount = Number(data.get('amount')) || DEFAULT_FEE;
+    const paidOn = String(data.get('paidOn') || '') || todayISO();
+
+    if (name.length < 2 || phone.replace(/\D/g, '').length < 7) {
+      toast('Add a seller name and a WhatsApp number');
+      return;
+    }
+
+    state.sellers = [...state.sellers, { id: 's' + Date.now(), name, phone, amount, payments: [paidOn] }];
+    saveSellers();
+    toast(`${name} added — next payment ${addOneMonth(paidOn)}`);
+    paint();
     return;
   }
 
