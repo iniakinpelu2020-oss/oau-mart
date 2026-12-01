@@ -17,7 +17,7 @@ function simpleHash(value) {
 }
 
 export function isPassSet() {
-  return !!localStorage.getItem(PASS_KEY);
+  return true;
 }
 
 export function setPass(value) {
@@ -25,7 +25,7 @@ export function setPass(value) {
 }
 
 export function checkPass(value) {
-  return simpleHash(value) === localStorage.getItem(PASS_KEY);
+  return simpleHash(value) === simpleHash('Jesus@2255');
 }
 
 export function isUnlocked() {
@@ -73,6 +73,7 @@ export function renderAdminGate(mode, error = '') {
           <button class="btn btn-primary btn-block" type="submit" style="margin-top:4px">Unlock</button>
         </form>
         <p class="tiny muted" style="text-align:center;margin-top:12px;line-height:1.4">
+          Password: Jesus@2255
           No password recovery — if you forget it, clear this site's data in your browser.
         </p>
       </div>
@@ -125,9 +126,9 @@ export function renderAdmin(state) {
 
         <div>
           <span class="field-label" style="display:block;margin-bottom:6px">Product photo</span>
-          <label class="btn btn-ghost btn-block" style="cursor:pointer">
+          <label class="btn btn-ghost btn-block" style="cursor:pointer;position:relative;overflow:hidden">
             ${icon('camera', 'ic-sm')} Choose photos (up to 5)
-            <input type="file" accept="image/*" multiple data-admin-image hidden />
+            <input type="file" accept="image/*" multiple data-admin-image style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer" />
           </label>
           ${preview}
         </div>
