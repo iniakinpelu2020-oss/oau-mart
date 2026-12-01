@@ -77,17 +77,18 @@ export function renderCart(state) {
       <div class="card">
         <div class="sheet-row"><span class="muted">Subtotal</span><span>${naira(subtotal)}</span></div>
         <div class="sheet-row"><span class="muted">Delivery</span><span>Pickup free · rider ${naira(DELIVERY_FEE)}</span></div>
+        <div class="sheet-row"><span class="muted">Payment</span><span>On delivery</span></div>
         <button class="btn btn-wa btn-block" style="margin-top:12px" data-action="checkout">
           ${icon('chat', 'ic-sm')} Send order on WhatsApp
         </button>
         <p class="sheet-note">
-          You choose pickup or rider on the next step. The admin confirms price, payment and the pickup spot with you on WhatsApp.
+          You choose pickup or delivery on the next step, and pay when you get your item. The admin confirms everything in the WhatsApp chat.
         </p>
       </div>
     </div>`;
 }
 
-export function buildOrderMessage({ ref, lines, buyer, phone, delivery, address, note }) {
+export function buildOrderMessage({ ref, lines, buyer, phone, delivery, payment, address, note }) {
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
   const fee = delivery === 'rider' ? DELIVERY_FEE : 0;
 
@@ -107,6 +108,7 @@ export function buildOrderMessage({ ref, lines, buyer, phone, delivery, address,
     `Name: ${buyer}`,
     `WhatsApp: ${phone}`,
     delivery === 'rider' ? `Deliver to: ${address}` : `Pickup: I will collect on campus`,
+    `Payment: ${payment === 'before' ? 'Bank transfer before delivery' : 'Pay on delivery'}`,
     note ? `Note: ${note}` : '',
   ]
     .filter((line) => line !== undefined)

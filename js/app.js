@@ -356,6 +356,16 @@ function sheetHtml() {
           <span>Campus rider · ${naira(DELIVERY_FEE)}</span>
         </label>
 
+        <p class="field-label">Payment</p>
+        <label class="choice">
+          <input type="radio" name="payment" value="delivery" checked />
+          <span>Pay on delivery · cash or transfer when you get it</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="payment" value="before" />
+          <span>Transfer before delivery</span>
+        </label>
+
         <label class="field">
           <span>Address for the rider (hall and block)</span>
           <input name="address" type="text" placeholder="e.g. Moremi Hall, Block B" />
@@ -371,7 +381,7 @@ function sheetHtml() {
           ${icon('send', 'ic-sm')} Send order on WhatsApp
         </button>
         <p class="sheet-note">
-          WhatsApp opens with your order already written out — just press send. The admin confirms the total and payment details there.
+          WhatsApp opens with your order already written out — just press send. The admin confirms the total with you there.
         </p>
       </form>`;
   }
@@ -405,6 +415,7 @@ function submitCheckout(form, sheet) {
   const name = String(data.get('name') || '').trim();
   const phone = String(data.get('phone') || '').trim();
   const delivery = data.get('delivery') === 'rider' ? 'rider' : 'pickup';
+  const payment = data.get('payment') === 'before' ? 'before' : 'delivery';
   const address = String(data.get('address') || '').trim();
   const note = String(data.get('note') || '').trim();
 
@@ -436,7 +447,7 @@ function submitCheckout(form, sheet) {
   }
 
   const ref = newOrderRef();
-  const message = buildOrderMessage({ ref, lines, buyer: name, phone, delivery, address, note });
+  const message = buildOrderMessage({ ref, lines, buyer: name, phone, delivery, payment, address, note });
 
   window.open(whatsappLink(message), '_blank', 'noopener');
 

@@ -1,9 +1,11 @@
 import {
   ADMIN_PHONE_DISPLAY,
+  DELIVERY_FEE,
   SUPPORT_MESSAGE,
   esc,
   icon,
   listGoodsCard,
+  naira,
   topBar,
   whatsappLink,
 } from '../ui.js';
@@ -41,8 +43,8 @@ export function renderAccount(state) {
         </div>
         <ul class="list-steps">
           <li><b>1</b><span>Add what you want to the cart, then tap <b>Send order on WhatsApp</b>.</span></li>
-          <li><b>2</b><span>The admin confirms your items, the total and payment details in the chat.</span></li>
-          <li><b>3</b><span>Pay the admin, then collect on campus or get it sent by a campus rider.</span></li>
+          <li><b>2</b><span>The admin confirms your items and the total in the chat.</span></li>
+          <li><b>3</b><span>Collect on campus or get it sent by a campus rider, then pay on delivery.</span></li>
         </ul>
         <p class="tiny muted" style="margin-top:11px;line-height:1.5">
           No account or card details are needed to order. Everything is confirmed with the admin on WhatsApp.
@@ -55,7 +57,8 @@ export function renderAccount(state) {
           <span class="card-note">On campus</span>
         </div>
         <div class="sheet-row"><span class="muted">Pickup</span><span>Free</span></div>
-        <div class="sheet-row"><span class="muted">Campus rider</span><span>₦700</span></div>
+        <div class="sheet-row"><span class="muted">Campus rider</span><span>${naira(DELIVERY_FEE)}</span></div>
+        <div class="sheet-row"><span class="muted">Payment</span><span>On delivery</span></div>
         <div class="sheet-row"><span class="muted">Coverage</span><span>All OAU halls</span></div>
         <p class="tiny muted" style="margin-top:11px;line-height:1.5">${esc(store.pickupPoint)}</p>
       </div>
