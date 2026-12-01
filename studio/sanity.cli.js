@@ -7,8 +7,8 @@ export default defineCliConfig({
   },
   // Where `npm run deploy` publishes the Studio:
   // https://oau-mart.sanity.studio
+  studioHost: 'oau-mart',
   deployment: {
-    appId: 'l1refbnu',
-    studioHost: 'oau-mart',
+    appId: 'fo691fcx7tdgrkojminsz7kl',
   },
 });
