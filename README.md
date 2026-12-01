@@ -25,6 +25,7 @@ Any static file server works, e.g. `python3 -m http.server 3000`.
 | `#/dashboard` | Monthly paid orders and revenue, money breakdown (held safely / on its way / in your bank), Share my store and List your goods (WhatsApp), to-do orders, store views and visitors with 24h / 7d / 30d / 3m / 6m pills |
 | `#/payouts` | Balance breakdown, payout bank, payment history |
 | `#/account` | Profile card, "List Your Goods" WhatsApp card, how admin listing works, orders/chats shortcuts, support and payments on WhatsApp (+234 915 410 6858) |
+| `#/admin` | Read-only page explaining that publishing happens in Sanity Studio, with a link to it |
 
 Every filter, tab, chat, task and product page works out of the box on the bundled sample data.
 
@@ -47,17 +48,15 @@ anything from this client.
 ### Connecting a CMS (public read only)
 
 The storefront shows published items from the Sanity project **`l1refbnu`**, dataset
-**`production`**. Set in `index.html`:
+**`production`**. Set in `js/config.js` (loaded by `index.html` before `js/app.js`):
 
-```html
-<script>
-  window.OAU_CMS = {
-    provider: 'sanity',
-    projectId: 'l1refbnu',
-    dataset: 'production',
-    apiVersion: '2023-01-01'
-  };
-</script>
+```js
+window.OAU_CMS = {
+  provider: 'sanity',
+  projectId: 'l1refbnu',
+  dataset: 'production',
+  apiVersion: '2023-01-01',
+};
 ```
 
 The app then requests published `product` and `vendor` documents from the CMS **CDN with public
@@ -143,8 +142,12 @@ gives you an app-like icon. Future content changes need no redeploy; only schema
 
 ## Security notes
 
-- No API secrets, write tokens, private webhook URLs, custom login/password code or file-upload
-  handlers exist in this frontend.
+- No API secrets, write tokens, private webhook URLs or file-upload handlers exist in this frontend.
+- Publishing is **Sanity Studio only**. `#/admin` is a read-only page that links to the Studio; the
+  order Worker has no catalogue write endpoint, so there is no key in this project that can create
+  or edit products.
+- The seller fee tracker keeps a device-local password (a speed bump, not a server login) and its
+  records never leave that browser.
 - The CMS integration is read-only and public (`apicdn`), so nothing sensitive can leak from the browser.
 - `List Your Goods` opens a pre-filled WhatsApp message to the admin (+234 915 410 6858); there is no seller sign-up, listing upload or "Become a Seller" form in the frontend.
 - Checkout is a demo sheet: no card fields, no payment calls.
@@ -152,8 +155,11 @@ gives you an app-like icon. Future content changes need no redeploy; only schema
 ## Structure
 
 ```
-index.html          app shell + CMS config
+index.html          app shell
 styles.css          design tokens and all screen styles
+styles-3d.css       3D cube avatar and card lift
+js/config.js        public CMS config (read-only)
+worker.js           order email Worker (no catalogue write endpoint)
 studio/             Sanity Studio: config + product and vendor schemas
 js/app.js           state, hash router, actions, sheets, toasts
 js/data.js          sample OAU vendor data
