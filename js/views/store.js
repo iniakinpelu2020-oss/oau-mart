@@ -14,6 +14,8 @@ export function renderStore(state) {
     .map((p) => Number(p.price))
     .filter((p) => Number.isFinite(p) && p > 0);
   const fromPrice = prices.length ? Math.min(...prices) : null;
+  // How many items a shopper can actually buy right now (excludes sold-out).
+  const inStock = products.filter((p) => p.stock !== 'out').length;
 
   return `
     <header class="store-hero">
@@ -45,8 +47,8 @@ export function renderStore(state) {
         <div class="vendor-stat">${fromPrice != null
           ? `<strong>${naira(fromPrice)}</strong><span>From</span>`
           : `<strong>Ask</strong><span>Prices</span>`}</div>
-        <div class="vendor-stat"><strong>1h</strong><span>Admin reply</span></div>
-        <div class="vendor-stat"><strong>OAU</strong><span>Pickup</span></div>
+        <div class="vendor-stat"><strong>${inStock}</strong><span>In stock</span></div>
+        <div class="vendor-stat"><strong>Ask</strong><span>Pickup spot</span></div>
       </div>
 
       <div class="vendor-actions">
