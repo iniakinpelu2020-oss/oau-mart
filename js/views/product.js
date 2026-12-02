@@ -116,11 +116,11 @@ function productGallery(product) {
   let slides;
   if (images.length > 1) {
     slides = images.map(
-      (src, i) => `<div class="gal-slide"><img src="${esc(src)}" alt="${esc(title)} photo ${i + 1}" /></div>`
+      (src, i) => `<div class="gal-slide"><img src="${esc(src)}" alt="${esc(title)} photo ${i + 1}" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async" /></div>`
     );
   } else {
     const image = images[0] || '';
-    slides = [`<div class="gal-slide"><img src="${esc(image)}" alt="${esc(title)}" /></div>`];
+    slides = [`<div class="gal-slide"><img src="${esc(image)}" alt="${esc(title)}" decoding="async" /></div>`];
     slides.push(
       `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:190%;background-position:34% 36%" role="img" aria-label="${esc(title)} detail"></div>`,
       `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:250%;background-position:66% 62%" role="img" aria-label="${esc(title)} close-up"></div>`
