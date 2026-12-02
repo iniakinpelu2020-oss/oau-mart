@@ -77,7 +77,7 @@ const state = {
 
 const TABS = [
   { key: 'store', label: 'Store', icon: 'store', href: '#/store' },
-  { key: 'cart', label: 'Cart', icon: 'store', href: '#/cart' },
+  { key: 'cart', label: 'Cart', icon: 'cart', href: '#/cart' },
   { key: 'sell', label: 'Sell', icon: 'chat', external: whatsappLink(LISTING_MESSAGE) },
   { key: 'account', label: 'Account', icon: 'user', href: '#/account' },
 ];
@@ -746,6 +746,17 @@ document.addEventListener('submit', (event) => {
     if (input) input.value = '';
   }
 });
+
+// A product photo that fails to load (removed from the CMS, weak network)
+// falls back to the purple tile instead of a broken-image icon.
+document.addEventListener(
+  'error',
+  (event) => {
+    const img = event.target;
+    if (img && img.tagName === 'IMG') img.classList.add('img-failed');
+  },
+  true
+);
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && state.sheet) closeSheet();
