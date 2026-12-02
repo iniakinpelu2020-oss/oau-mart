@@ -21,7 +21,7 @@ export function renderAccount(state) {
     <div class="pad stack" style="padding-top:14px">
       <div class="card">
         <div class="profile-card">
-          <span class="avatar avatar-lg">OM</span>
+          <span class="avatar avatar-lg"><img src="assets/oau-mart-mark.svg" alt="" width="40" height="40" style="display:block;width:40px;height:40px" /></span>
           <div class="grow">
             <p class="profile-name">${esc(store.name)}</p>
             <p class="profile-meta">${esc(store.tagline)}</p>
