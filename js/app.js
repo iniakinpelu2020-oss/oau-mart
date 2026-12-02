@@ -171,6 +171,13 @@ function paint() {
 function bindGallery(view) {
   const gallery = view.querySelector('[data-gallery]');
   if (!gallery) return;
+  // Reset any leftover scroll position / transform immediately on (re)render
+  // so a previous product's zoomed view can never bleed into this one.
+  gallery.scrollLeft = 0;
+  gallery.querySelectorAll('.gal-slide').forEach((slide) => {
+    slide.style.transform = 'none';
+    slide.style.transition = 'none';
+  });
   gallery.addEventListener(
     'scroll',
     () => {
@@ -241,7 +248,6 @@ function share({ title, text }) {
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard
-      .writeText(`${text} ${url}`)
       .then(() => toast('Link copied — paste it in your class group'))
       .catch(() => toast(url));
     return;

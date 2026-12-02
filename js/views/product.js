@@ -121,10 +121,6 @@ function productGallery(product) {
   } else {
     const image = images[0] || '';
     slides = [`<div class="gal-slide"><img src="${esc(image)}" alt="${esc(title)}" decoding="async" /></div>`];
-    slides.push(
-      `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:190%;background-position:34% 36%" role="img" aria-label="${esc(title)} detail"></div>`,
-      `<div class="gal-slide zoom" style="background-image:url('${esc(image)}');background-size:250%;background-position:66% 62%" role="img" aria-label="${esc(title)} close-up"></div>`
-    );
   }
 
   return slides.join('') + '<div class="gal-dots" data-dots>' +
