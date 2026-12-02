@@ -11,7 +11,7 @@ export function renderStore(state) {
   return `
     <header class="store-hero">
       <div class="hero-top">
-        <span class="hero-brand">${icon('store')} OAU Mart</span>
+        <span class="hero-brand"><span class="brand-chip" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(22,10,44,.18);flex:0 0 auto"><img src="assets/oau-mart-mark.svg" alt="" width="20" height="20" style="display:block;width:20px;height:20px" /></span> OAU Mart</span>
         <span class="hero-pill">${icon('shield')} Campus storefront</span>
       </div>
 
