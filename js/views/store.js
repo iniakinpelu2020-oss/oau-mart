@@ -47,14 +47,6 @@ export function renderStore(state) {
     </header>
 
     <div class="pad stack" style="padding-top:14px">
-      <div class="card pickup-card">
-        <span class="pickup-icon">${icon('pin')}</span>
-        <div class="grow">
-          <p class="pickup-label">Pickup &amp; delivery</p>
-          <p class="pickup-value">${esc(store.pickupPoint)}</p>
-        </div>
-      </div>
-
       <div class="search">
         ${icon('search')}
         <input
@@ -75,10 +67,6 @@ export function renderStore(state) {
         </div>
         ${productsBody(state, products, filtered)}
       </div>
-
-      <p class="tiny muted" style="text-align:center;padding:4px 0 8px;line-height:1.5">
-        Order on WhatsApp · pay the admin directly · collect on campus
-      </p>
     </div>
   `;
 }
