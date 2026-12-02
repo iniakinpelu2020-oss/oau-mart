@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="OAU Mart emblem">
+  <title>OAU Mart emblem</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="258" r="231" stroke="#3E1E68" stroke-width="15"/>
+    <path d="M256 148C300 170 334 186 372 196L372 274C372 320 330 352 256 380C182 352 140 320 140 274L140 196C178 186 212 170 256 148Z" fill="#F6F2FD" stroke="#2E1A47" stroke-width="14"/>
+    <path d="M300 276C338 252 356 222 368 194" stroke="#3E1E68" stroke-width="20"/>
+    <path d="M412 148L346 172L386 226Z" fill="#3E1E68" stroke="none"/>
+    <path d="M200 300C200 232 280 232 280 300" stroke="#2E8B57" stroke-width="8.5"/>
+    <path d="M196 272H284L292 316Q293 322 287 322H193Q187 322 188 316Z" fill="#2E8B57" stroke="none"/>
+  </g>
+</svg>
