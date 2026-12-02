@@ -18,7 +18,7 @@ export function renderStore(state) {
       <div class="vendor-head">
         <span class="avatar3d" aria-hidden="true">
           <span class="avatar3d-cube">
-            <span class="f f1">OM</span>
+            <span class="f f1"><img src="assets/oau-mart-mark.svg" alt="" width="38" height="38" style="display:block;width:38px;height:38px" /></span>
             <span class="f f2">${icon('store')}</span>
             <span class="f f3">₦</span>
             <span class="f f4">${icon('chat')}</span>
@@ -67,6 +67,7 @@ export function renderStore(state) {
         </div>
         ${productsBody(state, products, filtered)}
       </div>
+
     </div>
   `;
 }
