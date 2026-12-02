@@ -2,11 +2,11 @@
   "name": "oau-storefront",
   "version": "1.0.0",
   "private": true,
-  "description": "Mobile-first storefront for OAU student vendors — catalog, orders, buyer chats, payouts and account.",
+  "description": "Mobile-first storefront for OAU student vendors \u2014 catalog, orders, buyer chats, payouts and account.",
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 3000 --bind 0.0.0.0",
     "dev": "python3 -m http.server 3000 --bind 0.0.0.0",
-    "build": "rm -rf dist && mkdir -p dist && cp index.html styles.css styles-3d.css _redirects _headers dist/ && cp -R js public admin dist/"
+    "build": "rm -rf dist && mkdir -p dist && cp index.html styles.css styles-3d.css _redirects _headers dist/ && cp -R js public admin assets dist/"
   }
 }
