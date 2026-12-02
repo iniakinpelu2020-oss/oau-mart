@@ -41,6 +41,7 @@ export const esc = (value = '') =>
 
 const PATHS = {
   store: '<path d="M6.2 8h11.6l-1 11.2a1 1 0 0 1-1 .8H8.2a1 1 0 0 1-1-.8L6.2 8Z"/><path d="M9 8V6.4a3 3 0 0 1 6 0V8"/>',
+  cart: '<circle cx="9.2" cy="19.6" r="1.5"/><circle cx="17.2" cy="19.6" r="1.5"/><path d="M3.4 4.6h2.2l2.3 10.2h9.4l2.1-7.2H6.4"/>',
   receipt: '<path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8v-17Z"/><path d="M9.2 8.2h5.6M9.2 12h5.6"/>',
   chat: '<path d="M4.2 5.4h15.6v10.4H9.6L4.2 19.6V5.4Z"/><path d="M8.2 9.4h7.6M8.2 12.6h4.8"/>',
   chart: '<path d="M4 20h16"/><path d="M7 20v-5.4M12 20V7.6M17 20v-9.4"/>',
