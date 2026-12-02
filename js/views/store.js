@@ -96,7 +96,7 @@ function productsBody(state, products, filtered) {
   if (!filtered.length) {
     return `<div class="empty">
       <span class="empty-icon">${icon('search')}</span>
-      <p class="empty-title">No item matches “${state.search}”</p>
+      <p class="empty-title">No item matches “${esc(state.search)}”</p>
       <p class="empty-text">Try a shorter word, or clear the search to see everything in the store.</p>
       <button class="btn btn-soft btn-sm" data-action="clear-product-search">Clear search</button>
     </div>`;
