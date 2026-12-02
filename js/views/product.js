@@ -115,7 +115,8 @@ function productGallery(product) {
 
   let slides;
   if (images.length > 1) {
-    slides = images.map(
+    // Cap the gallery at 2 clean views so photos never zoom/pan or multiply.
+    slides = images.slice(0, 2).map(
       (src, i) => `<div class="gal-slide"><img src="${esc(src)}" alt="${esc(title)} photo ${i + 1}" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async" /></div>`
     );
   } else {
