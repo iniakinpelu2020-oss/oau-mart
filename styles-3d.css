@@ -1,4 +1,4 @@
-/* OAU Mart — 3D cube avatar + card lift */
+/* OAU Mart — 3D cube avatar, card lift, and small UI polish */
 /* ---------- 3D accents ---------- */
 .avatar3d {
   width: 62px; height: 62px; flex: none;
@@ -55,3 +55,14 @@
   .avatar3d-cube { animation: none; transform: rotateX(-14deg) rotateY(-26deg); }
   .product-grid .product-card { animation: none; }
 }
+
+/* ---------- UI polish ---------- */
+/* A clear keyboard ring for buttons, links and fields (mouse clicks stay clean). */
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid rgba(109, 40, 217, 0.5);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+/* Photos that fail to load keep the purple tile instead of a broken icon. */
+.product-thumb img, .gal-slide img { background: var(--purple-50); }
+img.img-failed { opacity: 0; }
