@@ -8,6 +8,13 @@ export function renderStore(state) {
     ? products.filter((p) => (p.title + ' ' + p.description).toLowerCase().includes(query))
     : products;
 
+  // Cheapest price a shopper can actually pay today, so the hero shows a real figure.
+  const prices = products
+    .filter((p) => p.stock !== 'out')
+    .map((p) => Number(p.price))
+    .filter((p) => Number.isFinite(p) && p > 0);
+  const fromPrice = prices.length ? Math.min(...prices) : null;
+
   return `
     <header class="store-hero">
       <div class="hero-top">
@@ -35,7 +42,9 @@ export function renderStore(state) {
 
       <div class="vendor-stats">
         <div class="vendor-stat"><strong>${products.length || 0}</strong><span>Items</span></div>
-        <div class="vendor-stat"><strong>₦0</strong><span>To browse</span></div>
+        <div class="vendor-stat">${fromPrice != null
+          ? `<strong>${naira(fromPrice)}</strong><span>From</span>`
+          : `<strong>Ask</strong><span>Prices</span>`}</div>
         <div class="vendor-stat"><strong>1h</strong><span>Admin reply</span></div>
         <div class="vendor-stat"><strong>OAU</strong><span>Pickup</span></div>
       </div>
