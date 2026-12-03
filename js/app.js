@@ -143,7 +143,7 @@ function paint() {
   }).join('');
 
   if (focusKey) {
-    const el = view.querySelector(&[data-focus="${focusKey}"]');
+    const el = view.querySelector(`[data-focus="${focusKey}"]`);
     if (el) {
       el.focus();
       if (caret != null && el.setSelectionRange) el.setSelectionRange(caret, caret);
@@ -679,9 +679,10 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('input', (event) => {
   const target = event.target;
-  if (!target.dataset || target.dataset.input !== 'product-search') return;
-  state.search = target.value;
-  paint();
+  if (target.dataset && target.dataset.input === 'product-search') {
+    state.search = target.value;
+    paint();
+  }
 });
 
 document.addEventListener('submit', (event) => {
@@ -742,7 +743,7 @@ document.addEventListener('submit', (event) => {
 
     state.sellers = [...state.sellers, { id: 's' + Date.now(), name, phone, amount, payments: [paidOn] }];
     saveSellers();
-    toast(`${name} added — next payment ${addOneMonth(paidOn)}`);
+    toast(`${name} added — next due ${addOneMonth(paidOn)}`);
     paint();
     return;
   }
