@@ -80,7 +80,7 @@ const CATALOG_QUERY = /* groq */ `
 
 function queryUrl({ projectId, dataset, apiVersion }) {
   const params = new URLSearchParams({ query: CATALOG_QUERY, perspective: 'published' });
-  return `https://${projectId}.apicdn.sanity.io/v${apiVersion}/data/query/${dataset}?${params}`;
+  return `https://${projectId}.apicdn.sanity.io/v${config.apiVersion}/data/query/${dataset}?${params}`;
 }
 
 /**
