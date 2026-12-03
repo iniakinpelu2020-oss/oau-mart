@@ -143,7 +143,7 @@ function paint() {
   }).join('');
 
   if (focusKey) {
-    const el = view.querySelector(`[data-focus="${focusKey}"]`);
+    const el = view.querySelector(&[data-focus="${focusKey}"]');
     if (el) {
       el.focus();
       if (caret != null && el.setSelectionRange) el.setSelectionRange(caret, caret);
@@ -198,8 +198,7 @@ const ATTEMPT_KEY = 'oau-mart-gate-attempts';
 
 function gateState() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) || '{}') || {};
-    return saved;
+    return JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) || '{}') || {};
   } catch {
     return {};
   }
@@ -387,10 +386,9 @@ function handleAction(action, el, event) {
       break;
 
     case 'copilot-toggle':
-      state.copilot.open = false;
-      // placeholder
+      state.copilot.open = !state.copilot.open;
+      paintCopilot();
       break;
-
     case 'copilot-close':
       state.copilot.open = false;
       paintCopilot();
@@ -418,6 +416,7 @@ function handleAction(action, el, event) {
       state.sellers = state.sellers.filter((s) => s.id !== el.dataset.id);
       saveSellers();
       toast(`${seller ? seller.name : 'Seller'} removed`);
+      paint();
       break;
     }
 
@@ -499,7 +498,7 @@ function sheetHtml() {
         <p class="field-label">Payment</p>
         <label class="choice">
           <input type="radio" name="payment" value="delivery" checked />
-          <span>Pay on delivery · cash or transfer</span>
+          <span>Pay on delivery · cash or transfer when you get it</span>
         </label>
         <label class="choice">
           <input type="radio" name="payment" value="before" />
