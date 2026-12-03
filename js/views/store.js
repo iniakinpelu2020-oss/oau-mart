@@ -48,7 +48,7 @@ export function renderStore(state) {
           ? `<strong>${naira(fromPrice)}</strong><span>From</span>`
           : `<strong>Ask</strong><span>Prices</span>`}</div>
         <div class="vendor-stat"><strong>${inStock}</strong><span>In stock</span></div>
-        <div class="vendor-stat"><strong>Ask</strong><span>Pickup spot</span></div>
+        <div class="vendor-stat"><strong>~1h</strong><span>Admin reply</span></div>
       </div>
 
       <div class="vendor-actions">
@@ -78,7 +78,6 @@ export function renderStore(state) {
         </div>
         ${productsBody(state, products, filtered)}
       </div>
-
     </div>
   `;
 }
