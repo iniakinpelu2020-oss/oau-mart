@@ -27,6 +27,42 @@ export function isCmsConfigured() {
   return Boolean(getCmsConfig().projectId);
 }
 
+const STORE_QUERY = /* groq */ `*[_type == "vendor" && published != false] | order(_updatedAt desc)[0] {
+  name,
+  "tagline": coalesce(tagline, bio),
+  location,
+  pickupPoint,
+  "responseTime": coalesce(responseTime, 'Admin replies within the hour')
+}`;
+
+/**
+ * Fetch the store/vendor profile from Sanity. Never throws.
+ * Returns a store object (possibly the fallback) — never null.
+ */
+export async function loadStore(fallbackStore) {
+  const config = getCmsConfig();
+  if (!config.projectId) return fallbackStore;
+
+  try {
+    const params = new URLSearchParams({ query: STORE_QUERY, perspective: 'published' });
+    const url = `https://${config.projectId}.apicdn.sanity.io/v${config.apiVersion}/data/query/${config.dataset}?${params}`;
+    const res = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' } });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok || !payload || payload.error) return fallbackStore;
+    const doc = payload.result;
+    if (!doc) return fallbackStore;
+    return {
+      name: doc.name || fallbackStore.name,
+      tagline: doc.tagline || fallbackStore.tagline,
+      location: doc.location || fallbackStore.location,
+      pickupPoint: doc.pickupPoint || fallbackStore.pickupPoint,
+      responseTime: doc.responseTime || fallbackStore.responseTime,
+    };
+  } catch {
+    return fallbackStore;
+  }
+}
+
 const CATALOG_QUERY = /* groq */ `
 *[_type == "product" && published != false] | order(_createdAt desc) {
   "id": slug.current,
@@ -44,7 +80,7 @@ const CATALOG_QUERY = /* groq */ `
 
 function queryUrl({ projectId, dataset, apiVersion }) {
   const params = new URLSearchParams({ query: CATALOG_QUERY, perspective: 'published' });
-  return `https://${projectId}.apicdn.sanity.io/v${apiVersion}/data/query/${dataset}?${params}`;
+  return `https://${projectId}.apicdn.sanity.io/v${config.apiVersion}/data/query/${dataset}?${params}`.replace('config.', '');
 }
 
 /**
@@ -87,7 +123,6 @@ function normaliseProduct(p, index) {
   const gallery = Array.isArray(p.gallery) && p.gallery.length ? p.gallery : [p.image].filter(Boolean);
   return {
     id: p.id || `product-${index}`,
-    title: p.title || 'Untitled product',
     price: Number(p.price) || 0,
     stock: p.stock === 'out' || p.stock === 'low' ? p.stock : 'in',
     stockCount: Number(p.stockCount) || 0,

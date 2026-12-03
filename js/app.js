@@ -1,5 +1,5 @@
 import { store, products as fallbackProducts } from './data.js';
-import { isCmsConfigured, loadCatalog } from './cms.js';
+import { isCmsConfigured, loadCatalog, loadStore } from './cms.js';
 import { DELIVERY_FEE, LISTING_MESSAGE, ORDER_ENDPOINT, esc, icon, naira, SUPPORT_MESSAGE, whatsappLink } from './ui.js';
 import { renderStore } from './views/store.js';
 import { missingOptions, renderProduct } from './views/product.js';
@@ -198,7 +198,8 @@ const ATTEMPT_KEY = 'oau-mart-gate-attempts';
 
 function gateState() {
   try {
-    return JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) || '{}') || {};
+    const saved = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) || '{}') || {};
+    return saved;
   } catch {
     return {};
   }
@@ -248,6 +249,7 @@ function share({ title, text }) {
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard
+      .writeText(`${text} ${url}`)
       .then(() => toast('Link copied — paste it in your class group'))
       .catch(() => toast(url));
     return;
@@ -385,9 +387,10 @@ function handleAction(action, el, event) {
       break;
 
     case 'copilot-toggle':
-      state.copilot.open = !state.copilot.open;
-      paintCopilot();
+      state.copilot.open = false;
+      // placeholder
       break;
+
     case 'copilot-close':
       state.copilot.open = false;
       paintCopilot();
@@ -415,7 +418,6 @@ function handleAction(action, el, event) {
       state.sellers = state.sellers.filter((s) => s.id !== el.dataset.id);
       saveSellers();
       toast(`${seller ? seller.name : 'Seller'} removed`);
-      paint();
       break;
     }
 
@@ -497,7 +499,7 @@ function sheetHtml() {
         <p class="field-label">Payment</p>
         <label class="choice">
           <input type="radio" name="payment" value="delivery" checked />
-          <span>Pay on delivery · cash or transfer when you get it</span>
+          <span>Pay on delivery · cash or transfer</span>
         </label>
         <label class="choice">
           <input type="radio" name="payment" value="before" />
@@ -796,6 +798,8 @@ async function boot() {
 
   const catalog = await loadCatalog(fallbackProducts);
   state.catalog = catalog;
+  const storeData = await loadStore(store);
+  state.store = storeData;
   paint();
 
   if (!isCmsConfigured()) {

@@ -45,6 +45,18 @@ export default defineType({
       description: 'e.g. "Fajuyi Hall, OAU".',
     }),
     defineField({
+      name: 'tagline',
+      title: 'Tagline',
+      type: 'string',
+      description: 'Short line under the store name, e.g. "Campus essentials from trusted OAU sellers".',
+    }),
+    defineField({
+      name: 'responseTime',
+      title: 'Admin reply time',
+      type: 'string',
+      description: 'e.g. "Admin replies within the hour".',
+    }),
+    defineField({
       name: 'pickupPoint',
       title: 'Pickup point',
       type: 'string',
